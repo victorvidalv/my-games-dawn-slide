@@ -56,7 +56,7 @@ export function renderTurns() {
   segment.hidden = true;
   label.hidden = !flame;
   if (flame) {
-    label.textContent = 'Llamarada activa · ×2 puntaje base · Perfecto obligatorio';
+    label.textContent = 'Llamarada activa · más puntaje · Perfecto obligatorio';
     label.classList.add('active');
   } else {
     label.classList.remove('active');

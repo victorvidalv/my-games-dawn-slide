@@ -63,6 +63,7 @@ import {
 import { baseScore } from '../engine/scoring.js';
 import { showFateDialog, syncFateHud } from '../ui/fate.js';
 import { endRun } from '../ui/finale.js';
+import { numLocale } from '../i18n.js';
 import { showResult } from '../ui/result.js';
 import { chooseHero, showRescue, showReviveOffer, syncHero } from '../ui/heroes.js';
 import { applyZone } from '../ui/map.js';
@@ -334,6 +335,12 @@ export async function resumeAdventure() {
 }
 async function advanceClear() {
   if (advancingClear || !S.run?.pendingClear) return;
+  if (S.run.vowLost) {
+    // Todo o nada sin Perfecto: el reto termina la partida (también si se recargó antes de verlo)
+    endRun(false, 'vow');
+    setBusy(false);
+    return;
+  }
   advancingClear = true;
   setBusy(true);
   const done = S.run.pendingClear,
@@ -359,6 +366,18 @@ async function advanceClear() {
   }
 }
 
+/** Lo que resolvieron los retos de las cartas en este tablero, para el mensaje de victoria. */
+function vowMessage(results = []) {
+  return results
+    .map((r) => {
+      const name = fateById(r.id)?.name || '';
+      if (r.end) return `${name}: desafío perdido`;
+      const pts = `${r.score >= 0 ? '+' : '−'}${Math.abs(r.score || 0).toLocaleString(numLocale())} pts`;
+      return r.ok ? `${name}: ¡cumplido! ${pts}` : `${name}: fallado ${pts}`;
+    })
+    .join(' · ');
+}
+
 /* ---------- Victoria ---------- */
 export function win() {
   // la voz del héroe NO se corta al ganar: termina su frase aunque el nivel sea rápido
@@ -372,7 +391,7 @@ export function win() {
   countStat(...boardStats(G, run)); // logros: perfectos, mecánicas, ciudad sin ayuda
   const gain = gainNow(),
     previous = run.score;
-  applyAdventureWin(run, G, gain);
+  const vow = applyAdventureWin(run, G, gain);
   raiseStat('bestRunStreak', run.streak);
   const capped = fatePoints(run, { ...G, pure: boardPure(run, G, G.moves) }) >= FATE_POINTS_RANGE[1];
   updateStats((st) => boardWinStats(st, { ember: gain.ember, capped, hero: run.hero }));
@@ -382,7 +401,8 @@ export function win() {
   Music.duck(0.55);
   if (G.moves > G.opt) sfx.success(); // si es perfecto suena la fanfarria especial al mostrar el resultado
   playKeyExit(G);
-  setMessage(winMessage(G, gain, heroOf().id));
+  // si se resolvió un Desafío, eso es lo que importa contar; si no, el mensaje de victoria de siempre
+  setMessage(vow.results.length ? vowMessage(vow.results) : winMessage(G, gain, heroOf().id));
   setTimeout(
     async () => {
       // la llave sale → puntaje rápido → siguiente nivel

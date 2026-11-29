@@ -22,6 +22,7 @@
     "rank-max": "node scripts/rank-max.mjs",
     "simulate": "node scripts/simulate-heroes.mjs",
     "balance": "node scripts/analyze-balance.mjs",
+    "balance:heroes": "node scripts/hero-parity.mjs",
     "melodies:html": "node scripts/build-melodies.mjs",
     "calibrator": "node tools/calibrator/server.mjs",
     "calibrate": "node scripts/calibrate.mjs"

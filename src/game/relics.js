@@ -1,8 +1,9 @@
 /**
  * Bendiciones de héroe (antes «reliquias»): cada héroe lleva la suya de serie durante toda la aventura.
- *   · Lía → Medallón solar: +15 % de puntos en tableros Perfectos.
- *   · Jean → Reloj de arena: +2 turnos en cada tablero (se suman fuera del tope de las cartas).
- *   · Juth → Farol de pistas: +3 pistas al empezar y +10 % de puntos en tableros resueltos sin pedir pista.
+ *   · Lía → Medallón solar: +5 turnos en cada tablero (la Llamarada los apuesta) y cada movimiento de más resta la mitad de
+ *     puntos (`soften`; no cambia los Perfectos ni el máximo teórico).
+ *   · Jean → Reloj de arena: +1 turno en cada tablero (se suma fuera del tope de las cartas).
+ *   · Juth → Farol de pistas: +3 pistas al empezar.
  * Los ids (`sun`, `purse`, `lantern`) son los de las partidas y enlaces ya guardados: no se renombran.
  */
 export const RELICS = [
@@ -10,23 +11,23 @@ export const RELICS = [
     id: 'sun',
     hero: 'lia',
     name: 'Medallón solar',
-    label: '+15 % de puntos en tableros Perfectos',
-    perfectPoints: 0.15,
+    label: '+5 turnos en cada tablero y los errores restan la mitad de puntos',
+    turns: 5,
+    soften: 0.5,
   },
   {
     id: 'purse',
     hero: 'jean',
     name: 'Reloj de arena',
-    label: '+2 turnos en cada tablero',
-    turns: 2,
+    label: '+1 turno extra en cada tablero',
+    turns: 1,
   },
   {
     id: 'lantern',
     hero: 'van',
     name: 'Farol de pistas',
-    label: '+3 pistas al empezar y +10 % de puntos en tableros sin pista',
+    label: '+3 pistas iniciales',
     hints: 3,
-    cleanPoints: 0.1,
   },
 ];
 

@@ -1,9 +1,9 @@
-/* Puntos de una aventura: puntaje base (duplicado con Llamarada de Lía), cartas del destino, bendición/pacto de héroe y modificador de dificultad. */
+/* Puntos de una aventura: puntaje base (más con la Llamarada de Lía), cartas del destino, bendición/pacto de héroe y modificador de dificultad. */
 import { pathScoreMult } from '../engine/difficulty.js';
 import { gainFor } from '../engine/scoring.js';
 import { fateBlocks, fatePoints, fateRules, fateTotals } from './fate.js';
-import { LIA_FLAME_POINTS, flameOn, heroPact } from './heroes.js';
-import { relicPoints } from './relics.js';
+import { LIA_FLAME, flameOn, heroPact } from './heroes.js';
+import { relicFor, relicPoints } from './relics.js';
 
 /** Compatibilidad: indica si Lía completó el tablero con Llamarada activa. */
 export function liaIntact(run, G) {
@@ -26,30 +26,40 @@ export function boardPure(run, G) {
 /**
  * Puntos de un tablero de mínimo `opt` resuelto en `moves`:
  *  1. Puntaje base + perfecto + racha (`calcGain`).
- *  2. Llamarada de Lía suma +100 % del puntaje base (×2 solo a los puntajes base, sin multiplicar cartas del destino).
- *  3. Cartas del destino (`fatePoints`) y bono de Carga para Lía en Perfectos.
- *  4. Bendición del héroe (`relicPoints`) y Pacto de puntaje del héroe (Jean −10 % global, Juth −10 % si usó pista).
- *  5. Multiplicador del modificador de dificultad (`Estándar ×1`, `Difícil ×1,25`, `Experto ×1,55`).
+ *  2. Cartas del destino (`fatePoints`) y bono de Carga para Lía en Perfectos.
+ *  3. Bendición del héroe (`relicPoints`) y Pacto de puntaje del héroe (según el tablero: con pista, con poder…).
+ *  4. Llamarada de Lía: suma `LIA_FLAME.points` × el puntaje base del tablero (racha, Perfecto y cartas no lo multiplican).
+ *  5. Multiplicador del modificador de dificultad (`Estándar ×1`, `Difícil ×1,3`, `Experto ×1,7`).
  */
 export function runGain(run, moves, opt, streak, G = null) {
-  const board = G ? { ...G, pure: boardPure(run, G) } : { opt };
   const perfect = moves <= opt;
+  // turnos que sobran (sin los comprados) para Reloj de oro, y si es Perfecto (Gema, Filo)
+  const spare = G && Number.isFinite(G.limit) ? G.limit - (G.bought || 0) - moves : undefined;
+  const board = G ? { ...G, pure: boardPure(run, G), perfect, spare } : { opt, perfect };
   const flame = !!G && flameOn(run, G) && !fateBlocks(run, 'power');
-  const flameBonus = flame ? LIA_FLAME_POINTS : 0;
   const cargaPerfect = run?.hero === 'lia' && perfect && !fateBlocks(run, 'power') ? fateTotals(run).liaEmber || 0 : 0;
-  const gain = gainFor(moves, opt, streak, {
-    bonus: fatePoints(run, board) + flameBonus + cargaPerfect,
+  // Medallón solar (Lía): cada movimiento de más resta solo una parte de los puntos (los Perfectos no cambian)
+  const soften = relicFor(run)?.soften || 0;
+  const scored = moves > opt ? opt + (moves - opt) * (1 - soften) : moves;
+  const gain = gainFor(scored, opt, streak, {
+    bonus: fatePoints(run, board) + cargaPerfect,
     rules: fateRules(run),
   });
+  if (scored !== moves) gain.eff = Math.max(0, Math.min(1, 1 - (moves - opt) / opt)); // racha y dificultad: eficiencia real
   gain.flame = flame;
   gain.ember = flame;
   const hinted = !!G && run?.helpAt === G.n;
   gain.total = relicPoints(run, gain.total, { hinted, perfect });
   const pact = run && !run.daily && run.mode !== 'p' ? heroPact(run.hero) : null;
   if (pact) {
-    const pactShare = (pact.points || 0) + (hinted ? pact.hintedPoints || 0 : 0);
+    const powered = !!G && run.powerUsedLevel === G.n && !fateBlocks(run, 'power');
+    const pactShare =
+      (pact.points || 0) + (hinted ? pact.hintedPoints || 0 : 0) + (powered ? pact.poweredPoints || 0 : 0);
     if (pactShare) gain.total = Math.max(0, gain.total + Math.round(gain.total * pactShare));
   }
+  // Llamarada: suma una parte del puntaje BASE del tablero (base × eficiencia), sin multiplicar racha, Perfecto ni cartas
+  gain.flameBonus = flame ? Math.round(gain.pts * LIA_FLAME.points) : 0;
+  gain.total += gain.flameBonus;
   const modMult = run && !run.daily && run.mode !== 'p' ? pathScoreMult(run.start) : 1;
   if (modMult !== 1) gain.total = Math.max(0, Math.round(gain.total * modMult));
   return gain;

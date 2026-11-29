@@ -5,6 +5,7 @@ import {
   heroLimit,
   heroPactTurns,
   heroPactHints,
+  heroPact,
   clearRewards,
   spendHint,
   canHint,
@@ -32,19 +33,24 @@ describe('héroes', () => {
 });
 
 describe('pactos de turnos y pistas de héroes', () => {
-  it('Lía tiene −1 turno y −1 pista; Juth tiene −1 turno; Jean no pierde turnos ni pistas', () => {
-    expect(heroPactTurns('lia')).toBe(-1);
+  it('Lía tiene −1 pista; Juth tiene −1 turno; Jean no pierde turnos ni pistas', () => {
+    expect(heroPactTurns('lia')).toBe(0);
     expect(heroPactHints('lia')).toBe(-1);
     expect(heroPactTurns('jean')).toBe(0);
     expect(heroPactHints('jean')).toBe(0);
     expect(heroPactTurns('van')).toBe(-1);
     expect(heroPactHints('van')).toBe(0);
   });
+  it('los pactos de puntos castigan la ayuda usada: Jean al rebobinar, Juth al pedir pista', () => {
+    expect(heroPact('jean')).toMatchObject({ points: 0, poweredPoints: -0.25 });
+    expect(heroPact('van')).toMatchObject({ points: 0, hintedPoints: -0.1 });
+    expect(heroPact('lia')).toMatchObject({ points: 0, hintedPoints: 0, poweredPoints: 0 });
+  });
   it('heroLimit aplica el pacto de turnos y nunca baja de mínimo + 1', () => {
     for (const opt of [2, 7, 20, 37])
       for (const start of [1, 50, 75]) {
         expect(heroLimit('jean', opt, start)).toBe(moveLimit(opt, start));
-        expect(heroLimit('lia', opt, start)).toBe(Math.max(opt + 1, moveLimit(opt, start) - 1));
+        expect(heroLimit('lia', opt, start)).toBe(moveLimit(opt, start));
         expect(heroLimit('van', opt, start)).toBe(Math.max(opt + 1, moveLimit(opt, start) - 1));
       }
   });

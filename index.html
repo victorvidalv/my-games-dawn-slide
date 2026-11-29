@@ -93,7 +93,7 @@
 
   <div class="controls">
     <button id="bUndo" hidden aria-hidden="true" tabindex="-1"></button>
-    <button id="bPower" hidden><i class="bi" id="powerIcon"></i><span><b id="powerName"></b><small id="powerNote"></small></span></button>
+    <button id="bPower" hidden><i class="bi" id="powerIcon"></i><span class="sr-only"><b id="powerName"></b><small id="powerNote"></small></span></button>
     <button id="bRedo" type="button" hidden><i class="bi" data-icon="undo"></i> Rehacer tablero <span class="badge" id="redoN">1</span></button>
     <button id="bHint"><i class="bi" data-icon="hint"></i> Pista <span class="badge" id="hintN">3</span></button>
     <button class="help-btn" id="bHelp" type="button" aria-label="Ayuda" title="Ayuda"><b aria-hidden="true">?</b><span class="help-label"><i>Ayuda</i><em class="help-tip">¿Dudas? Pulsa aquí</em></span></button>
@@ -412,28 +412,36 @@
 <!-- Final del camino (nivel 21) -->
 <div class="modal" id="finale">
   <div class="card finale" id="fCard">
-    <div class="ending-panel"><img class="ending-portrait" id="fPortrait" alt=""><span class="ending-seal" id="fIco">🏆</span></div>
-    <div class="tag" id="fTag"></div>
-    <h2 id="fTitle"></h2>
-    <div class="ending-thanks" id="fThanks"></div>
-    <div class="finale-score-box">
-      <div class="score-grade-row">
-        <div>
-          <small>PUNTAJE OBTENIDO</small>
-          <div class="big" id="fScore"></div>
-        </div>
-        <span class="run-grade" id="fGrade" aria-label="Rango de partida"></span>
+    <div class="fin-art">
+      <div class="ending-panel"><img class="ending-portrait" id="fPortrait" alt=""><span class="ending-seal" id="fIco">🏆</span></div>
+      <div class="fin-head">
+        <div class="tag" id="fTag"></div>
+        <h2 id="fTitle"></h2>
       </div>
-      <div id="fRec"></div>
-      <p class="run-near" id="fNear" hidden></p>
     </div>
-    <div class="rank-scale" id="fScale" hidden></div>
-    <div class="run-stats" id="fStats" hidden></div>
-    <div class="run-build" id="fBuild" hidden></div>
-    <p class="ending-lore" id="fLore"></p>
-    <p id="fText"></p>
-    <div class="fchal" id="fChal"></div>
-    <div class="stack" id="fBtns"></div>
+    <div class="fin-main">
+      <div class="fin-scroll">
+        <div class="finale-score-box">
+          <div class="score-grade-row">
+            <div>
+              <small>PUNTAJE OBTENIDO</small>
+              <div class="big" id="fScore"></div>
+            </div>
+            <span class="run-grade" id="fGrade" aria-label="Rango de partida"></span>
+          </div>
+          <div id="fRec"></div>
+          <p class="run-near" id="fNear" hidden></p>
+        </div>
+        <div class="max-meter" id="fScale" hidden></div>
+        <div class="run-stats" id="fStats" hidden></div>
+        <div class="ending-thanks" id="fThanks"></div>
+        <div class="run-build" id="fBuild" hidden></div>
+        <p class="ending-lore" id="fLore"></p>
+        <p class="fin-text" id="fText"></p>
+        <div class="fchal" id="fChal"></div>
+      </div>
+      <div class="stack fin-actions" id="fBtns"></div>
+    </div>
   </div>
 </div>
 <div id="crowd"></div>
@@ -447,20 +455,25 @@
   <div class="over-shell">
    <section class="over-card">
     <h2 id="overTitle">Es el final</h2>
-    <div class="over-trip">
-     <small>NIVEL</small><b id="overLvl">1/21</b>
-     <div class="over-bar" aria-hidden="true"><i id="overBar"></i></div>
-    </div>
-    <div class="over-score">
-     <div><small>PUNTOS</small><b id="overScore">0</b></div>
-     <span class="run-grade" id="overGrade" aria-label="Rango de partida"></span>
-    </div>
-    <div class="over-rank" id="overRank"></div>
-    <p class="over-near" id="overNear" hidden></p>
+    <div class="over-score"><small>PUNTOS</small><b id="overScore">0</b></div>
+    <p class="over-near is-rec" id="overNear" hidden></p>
+    <details class="over-more" id="overMore">
+     <summary>Más detalles</summary>
+     <div class="over-more-body">
+      <div class="over-trip">
+       <small>NIVEL</small><b id="overLvl">1/21</b>
+       <div class="over-bar" aria-hidden="true"><i id="overBar"></i></div>
+      </div>
+      <div class="over-rankrow">
+       <span class="run-grade" id="overGrade" aria-label="Rango de partida"></span>
+       <div class="max-meter" id="overRank"></div>
+      </div>
+      <p class="over-gap" id="overGap" hidden></p>
+     </div>
+    </details>
    </section>
    <div class="over-actions">
-    <button class="primary over-retry" id="bRetry">Jugar de nuevo</button>
-    <button class="over-menu" id="bToMenu">Menú</button>
+    <button class="primary over-ok" id="bToMenu">Entendido</button>
    </div>
   </div>
  </div>

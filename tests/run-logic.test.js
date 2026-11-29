@@ -2,6 +2,8 @@ import { RANK_MINS, maxScoreFor, perfectRunScore, runRank } from '../src/game/ra
 import { MAX_SCORE } from '../src/game/rank-max.js';
 import { describe, expect, it } from 'vitest';
 import { runGain, liaIntact, emberShare } from '../src/game/run-points.js';
+import { LIA_FLAME } from '../src/game/heroes.js';
+import { baseScore } from '../src/engine/scoring.js';
 import { relicFor } from '../src/game/relics.js';
 import { decodeBoard } from '../src/engine/board.js';
 import { FATE_CARDS } from '../src/game/fate.js';
@@ -376,11 +378,18 @@ describe('rescates, movimientos y partidas guardadas', () => {
     for (const start of [1, 50, 75]) {
       const { score, hero, cards } = MAX_SCORE[start];
       expect(perfectRunScore({ hero, start, cards })).toBe(score);
+      expect(maxScoreFor(start)).toBe(score); // cada modificador se mide contra su propio máximo teórico
     }
-    expect(MAX_SCORE[1].score).toBeLessThan(MAX_SCORE[50].score);
-    expect(MAX_SCORE[50].score).toBeLessThan(MAX_SCORE[75].score);
-    expect(maxScoreFor(1)).toBe(MAX_SCORE[75].score);
-    expect(maxScoreFor(50)).toBe(MAX_SCORE[75].score);
+    // Difícil y Experto dan bastante más puntaje alcanzable (≈1,8× y ≈3×)
+    expect(MAX_SCORE[50].score / MAX_SCORE[1].score).toBeGreaterThan(1.6);
+    expect(MAX_SCORE[75].score / MAX_SCORE[1].score).toBeGreaterThan(2.7);
+  });
+
+  it('los tres héroes pueden alcanzar un máximo parecido (±8 %) en cada modificador', () => {
+    for (const start of [1, 50, 75]) {
+      const scores = Object.values(MAX_SCORE[start].byHero).map((h) => h.score);
+      expect(Math.max(...scores) / Math.min(...scores), `modificador ${start}`).toBeLessThan(1.08);
+    }
   });
 
   it('el máximo cuenta la dificultad adaptativa: un jugador perfecto no puede pasar del 100 %', () => {
@@ -397,13 +406,14 @@ describe('rescates, movimientos y partidas guardadas', () => {
         expect(perfectRunScore({ hero, start, cards }), `camino ${start}, ${hero}`).toBe(score);
   });
 
-  it('un jugador perfecto en Experto puede llegar a S+ con cualquier héroe (cuenta única)', () => {
-    for (const [hero, { cards }] of Object.entries(MAX_SCORE[75].byHero)) {
-      const score = perfectRunScore({ hero, start: 75, cards });
-      expect(runRank({ start: 75, hero, score }).grade, `Experto, ${hero}`).toBe('S+');
-    }
-    expect(maxScoreFor(75, 'jean')).toBeLessThan(maxScoreFor(75, 'lia')); // Lía, con la Llamarada, llega más alto
-    expect(maxScoreFor(75, 'lia')).toBe(maxScoreFor(75));
+  it('un jugador perfecto puede llegar a S+ con cualquier héroe en cualquier modificador', () => {
+    for (const start of [1, 50, 75])
+      for (const [hero, { cards }] of Object.entries(MAX_SCORE[start].byHero)) {
+        const score = perfectRunScore({ hero, start, cards });
+        expect(runRank({ start, hero, score }).grade, `${start}, ${hero}`).toBe('S+');
+      }
+    expect(maxScoreFor(75, 'jean')).toBe(MAX_SCORE[75].byHero.jean.score);
+    expect(maxScoreFor(1, 'van')).toBe(MAX_SCORE[1].byHero.van.score);
   });
 
   it('las ayudas y las cartas al azar no superan el máximo de la dificultad', () => {
@@ -469,12 +479,16 @@ describe('rescates, movimientos y partidas guardadas', () => {
 describe('Llamarada de Lía en los puntos', () => {
   const lia = (extra = {}) => ({ hero: 'lia', mode: 'c', start: 1, relic: 'none', fate: [], hints: 0, ...extra });
   const G = { n: 6, opt: 10, limit: 20, bought: 0, pieces: [] };
-  it('sin Llamarada no activa ember; con Llamarada duplica el puntaje base', () => {
+  it('sin Llamarada no activa ember; con Llamarada suma LIA_FLAME.points × el puntaje base', () => {
     const plain = runGain(lia(), 10, 10, 0, G);
     const lit = runGain(lia({ flameLevel: 6 }), 10, 10, 0, G);
     expect(plain.ember).toBe(false);
     expect(lit.ember).toBe(true);
-    expect(lit.total).toBeGreaterThan(plain.total * 1.8);
+    expect(lit.flameBonus).toBe(Math.round(baseScore(10) * LIA_FLAME.points));
+    expect(lit.total).toBe(plain.total + lit.flameBonus);
+    // las cartas de puntos no multiplican el bono de la Llamarada
+    const lucky = runGain(lia({ flameLevel: 6, fate: ['fortuna'] }), 10, 10, 0, G);
+    expect(lucky.total - runGain(lia({ fate: ['fortuna'] }), 10, 10, 0, G).total).toBe(lit.flameBonus);
   });
   it('quemada la reserva la Brasa cuenta entera aunque se use todo el límite', () => {
     const lit = lia({ flameLevel: 6 });

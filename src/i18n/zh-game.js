@@ -38,38 +38,38 @@ export const ZH_GAME = {
   'Sin reserva que quemar': '没有可烧的储备',
   'Ya estás en tu reserva': '你已进入储备',
   'Llamarada encendida: sin reserva y con más puntos en este tablero.': '烈焰已点燃：本关没有储备，但得分更高。',
-  'Apuesta todo el margen por ×2 puntos base': '押上全部余量，换取基础分 ×2',
-  'Apostadora: arriesga todo al inicio para duplicar el puntaje base': '赌徒：开局孤注一掷，基础得分翻倍',
-  'Solo al inicio del tablero (0 mov.): baja el límite al mínimo perfecto y bloquea pistas a cambio de duplicar (×2) el puntaje base del tablero.':
-    '仅在棋盘开局（0 步）可用：将步数上限降至完美最少步数并锁定提示，使本关基础得分翻倍（×2）。',
-  '+15 % de puntos en tableros Perfectos': '完美通关时得分 +15 %',
+  'Apuesta todo el margen por más puntos': '押上全部余量，换取更多分数',
+  'Apostadora: arriesga todo al inicio por más puntaje': '赌徒：开局孤注一掷，换取更高分数',
+  'Solo al inicio del tablero (0 mov.): baja el límite al mínimo perfecto y bloquea pistas a cambio de más puntaje en ese tablero.':
+    '仅在棋盘开局（0 步）可用：将步数上限降至完美最少步数并锁定提示，换取本关更多得分。',
+  '+5 turnos en cada tablero y los errores restan la mitad de puntos': '每关 +5 步，失误只扣一半分数',
   'Ceniza impaciente': '躁动余烬',
-  '−1 turno de margen en cada tablero y −1 pista inicial': '每关余量 −1 步，初始提示 −1',
-  'Poder: Llamarada, al inicio del tablero (0 mov.) fija el límite en el mínimo perfecto y bloquea pistas para duplicar (×2) el puntaje base. Bendición: Medallón solar (+15 % en tableros Perfectos). Pacto: Ceniza impaciente (−1 turno de margen y −1 pista inicial).':
-    '技能：烈焰，开局（0 步）将上限设为完美步数并锁定提示，使基础分翻倍（×2）。祝福：太阳徽章（完美通关 +15 %）。契约：躁动余烬（余量 −1 步，初始提示 −1）。',
+  '−1 pista inicial': '初始提示 −1',
+  'Poder: Llamarada, al inicio del tablero (0 mov.) fija el límite en el mínimo perfecto y bloquea pistas a cambio de más puntaje. Bendición: Medallón solar (+5 turnos en cada tablero y los errores restan la mitad de puntos). Pacto: Ceniza impaciente (−1 pista inicial).':
+    '技能：烈焰，开局（0 步）将上限设为完美步数并锁定提示，换取更多得分。祝福：太阳徽章（每关 +5 步，失误只扣一半分数）。契约：躁动余烬（初始提示 −1）。',
   'Retrocede cerca de un tercio de tus movimientos (mínimo 3) recuperando esos turnos. 1 uso por tablero (2 en tableros largos).':
     '回退约三分之一的已走步数（至少 3 步）并返还步数。每关 1 次（长棋盘 2 次）。',
-  '+2 turnos extra en cada tablero': '每关额外 +2 步',
+  '+1 turno extra en cada tablero': '每关额外 +1 步',
   'Tiempo prestado': '借来之时',
-  '−10 % de puntaje en todos los tableros': '所有棋盘得分 −10 %',
-  'Poder: Rebobinar, retrocede cerca de un tercio de tus movimientos (mínimo 3) y recupera esos turnos (2 usos en tableros largos). Bendición: Reloj de arena (+2 turnos extra en cada tablero). Pacto: Tiempo prestado (−10 % de puntaje en todos los tableros).':
-    '技能：回溯，回退约三分之一的已走步数（至少 3 步）并返还步数（长棋盘 2 次）。祝福：沙漏（每关 +2 步）。契约：借来之时（所有棋盘得分 −10 %）。',
+  '−25 % de puntos en los tableros donde rebobinas': '使用回溯的棋盘得分 −25 %',
+  'Poder: Rebobinar, retrocede cerca de un tercio de tus movimientos (mínimo 3) y recupera esos turnos (2 usos en tableros largos). Bendición: Reloj de arena (+1 turno extra en cada tablero). Pacto: Tiempo prestado (−25 % de puntos en los tableros donde rebobinas).':
+    '技能：回溯，回退约三分之一的已走步数（至少 3 步）并返还步数（长棋盘 2 次）。祝福：沙漏（每关 +1 步）。契约：借来之时（使用回溯的棋盘得分 −25 %）。',
   'Las runas mueven las piezas hacia la salida (~25 % de los pasos pendientes, nunca el último). Consume turnos y requiere al menos 4 pasos.':
     '符文自动向出口推进约 25 % 的剩余步数（不会走最后一步）。消耗步数且至少需剩 4 步。',
-  '+3 pistas iniciales y +10 % de puntos en tableros sin pista': '初始 +3 次提示，不用提示通关得分 +10 %',
+  '+3 pistas iniciales': '初始 +3 次提示',
   'Tinta frágil': '易碎符墨',
   '−1 turno de margen en cada tablero y −10 % de puntos si usas pista': '每关余量 −1 步，使用提示时本关得分 −10 %',
-  'Poder: Trazar destino, ejecuta cerca de un cuarto de los pasos pendientes hacia la salida (requiere 4+ pasos, consume turnos). Bendición: Farol de pistas (+3 pistas iniciales y +10 % sin pista). Pacto: Tinta frágil (−1 turno de margen y −10 % si usas pista).':
-    '技能：描绘命运，自动走出约四分之一剩余步数（需剩 4 步以上，消耗步数）。祝福：提示提灯（初始 +3 提示，不用提示 +10 %）。契约：易碎符墨（余量 −1 步，用提示时 −10 %）。',
-  'Llamarada activa · perfecto obligatorio (×2)': '烈焰已开启 · 必须完美（×2）',
+  'Poder: Trazar destino, ejecuta cerca de un cuarto de los pasos pendientes hacia la salida (requiere 4+ pasos, consume turnos). Bendición: Farol de pistas (+3 pistas iniciales). Pacto: Tinta frágil (−1 turno de margen y −10 % si usas pista).':
+    '技能：描绘命运，自动走出约四分之一剩余步数（需剩 4 步以上，消耗步数）。祝福：提示提灯（初始 +3 提示）。契约：易碎符墨（余量 −1 步，用提示时 −10 %）。',
+  'Llamarada activa · perfecto obligatorio': '烈焰已开启 · 必须完美',
   'Apuesta perdida en este tablero': '本关押注已失败',
   'Solo al inicio del tablero (0 mov.)': '仅在棋盘开局（0 步）可用',
-  '×2 puntaje base · límite mínimo +1 (Eco) · sin pistas': '基础分 ×2 · 最少步数 +1（回响）· 禁用提示',
-  '×2 puntaje base · perfecto obligatorio · sin pistas': '基础分 ×2 · 必须完美 · 禁用提示',
+  'Más puntaje · límite mínimo +1 (Eco) · sin pistas': '更多得分 · 最少步数 +1（回响）· 禁用提示',
+  'Más puntaje · perfecto obligatorio · sin pistas': '更多得分 · 必须完美 · 禁用提示',
   'Pistas bloqueadas por Llamarada.': '烈焰期间提示已锁定。',
-  'Llamarada activa · ×2 puntaje base · Perfecto obligatorio': '烈焰已开启 · 基础分 ×2 · 必须完美',
-  'Llamarada activa: límite al mínimo perfecto, pistas bloqueadas y ×2 puntaje base.':
-    '烈焰已开启：步数上限降至完美步数，提示已锁定，基础分 ×2。',
+  'Llamarada activa · más puntaje · Perfecto obligatorio': '烈焰已开启 · 更多得分 · 必须完美',
+  'Llamarada activa: límite al mínimo perfecto, pistas bloqueadas y más puntaje.':
+    '烈焰已开启：步数上限降至完美步数，提示已锁定，得分更多。',
   'Tu poder nunca descansa y +1 turno en cada tablero (Lía: además +15 % de puntos en Perfectos)':
     '你的技能永不休息，且每关 +1 步（Lía：完美通关额外 +15 % 分数）',
   '+1 uso de poder en cada tablero (Lía: +1 turno de gracia durante Llamarada)':
@@ -78,8 +78,8 @@ export const ZH_GAME = {
   '15 tableros · 150 movimientos ({n} en total)': '15 个棋盘 · 150 步最少（共 {n} 步）',
   '15 tableros · 150 movimientos (152 en total)': '15 个棋盘 · 150 步最少（共 152 步）',
   'Estándar ×1': '标准 ×1',
-  'Difícil ×1,25': '困难 ×1.25',
-  'Experto ×1,55': '专家 ×1.55',
+  'Difícil ×1,3': '困难 ×1.3',
+  'Experto ×1,7': '专家 ×1.7',
   'Juega con un héroe y elige tu destino': '与英雄同行，抉择你的命运',
   'Atrévete a superar el desafío': '敢来征服这场挑战吗',
   'Obtén aspectos para el juego': '解锁游戏外观',

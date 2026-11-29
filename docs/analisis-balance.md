@@ -173,3 +173,61 @@ victorias):
 - Juth: +4 pistas porque su victoria en Experto era la más baja (44 %).
 - El techo del rango (`rank-max.js`, `npm run rank-max`) ahora es por héroe con su don y, en Lía, con la Llamarada encendida
   en los 21 tableros; cada héroe se mide contra el suyo, así que S+ sigue siendo posible con cualquiera.
+
+## Actualización: kit Poder / Bendición / Pacto equilibrado (cuenta única de puntaje)
+
+Objetivo: **los tres héroes pueden alcanzar puntajes parecidos**, cada uno con su estilo, y cada modificador da un
+puntaje acorde a su dificultad. Medido con `npm run balance:heroes` (400 partidas por celda, cartas elegidas
+mitad «sobrevivir» y mitad «puntaje») y `npm run rank-max`.
+
+Cambios del simulador para que mida el juego real: puntúa con `runGain` (las mismas reglas que el juego, ya no una copia),
+modela los reintentos gratis de Estándar 1–3, apaga la Llamarada tras caer con ella, y Lía decide encenderla por valor
+esperado (pide ~97 % de confianza al principio y ~75 % en el último tablero: fallar suele terminar la partida).
+
+| Héroe | ⚡ Poder | ✨ Bendición | 🩸 Pacto |
+| --- | --- | --- | --- |
+| Lía | Llamarada: límite = mínimo, sin pistas → **+30 % del puntaje base** del tablero (antes ×2 de todo) | Medallón solar: **+5 turnos** y cada movimiento de más resta la mitad de puntos | Ceniza impaciente: −1 pista inicial |
+| Jean | Rebobinar (igual) | Reloj de arena: **+1 turno** (antes +2) | Tiempo prestado: **−25 % solo en tableros donde rebobina** (antes −10 % siempre) |
+| Juth | Trazar destino (igual) | Farol: +3 pistas (sin el +10 % extra) | Tinta frágil: −1 turno y −10 % si pide pista (igual) |
+
+Modificadores: Difícil ×1,3 (antes ×1,25) y Experto ×1,7 (antes ×1,55).
+
+**Antes** (con el kit del commit `3daef3a`): techo de Lía 377 k vs 191 k de Jean en Experto (×2); en habilidad media Lía
+quedaba −20 a −60 % y Juth +10 a +20 % sobre la media.
+
+**Ahora** — brecha de puntaje medio de cada héroe frente a la media de los tres:
+
+| Modificador | hab. 0,6 | 0,8 | 0,92 | 0,97 |
+| --- | --- | --- | --- | --- |
+| Estándar | L −5 · J 0 · T +4 | −3 · +1 · +3 | −2 · 0 · +2 | 0 · 0 · +1 |
+| Difícil | −3 · +4 · −1 | −4 · +3 · +1 | −1 · +1 · +1 | 0 · 0 · 0 |
+| Experto | −7 · +1 · +5 | −4 · 0 · +4 | −2 · +1 · +2 | −1 · 0 · +1 |
+
+Máximo teórico (todo Perfecto, mejores cartas): Estándar 79 k / 76 k / 76 k · Difícil 146 k / 139 k / 139 k ·
+Experto 246 k / 232 k / 232 k (Lía / Jean / Juth): Lía +5 % por arriesgar la Llamarada en cada tablero.
+
+Puntaje medio (media de héroes) por modificador: hab. 0,8 → 34 k / 55 k / 72 k; hab. 0,92 → 39 k / 69 k / 109 k
+(≈1,8× y ≈2,8×, igual que los máximos teóricos: 1,8× y 3,1×).
+
+**Rango**: vuelve a medirse contra el máximo teórico de *tu héroe en tu modificador* (lo que muestra el medidor de fin de
+partida). Tramos recalibrados con `scripts/rank-balance.mjs`: Estándar S+ 76 · S 71 · A 63 · B 45; Difícil 76 · 71 · 62 · 42;
+Experto 75 · 70 · 61 · 39 (población mixta: S+ ≈1 %, S ≈2 %, A ≈6–8 %, B ≈31 %). La barra de letras C→S+ se reemplazó por
+un medidor «alcanzado vs máximo teórico»; la letra aparece al terminar de llenarse.
+
+## Actualización: 60 cartas del destino en tres categorías
+
+- **Bendición = lo seguro · Pacto = ganas y pagas · Desafío = la apuesta.** 30 / 18 / 12 cartas. Cada trío trae una de cada
+  categoría, y la Bendición y el Pacto son de familias distintas (puntaje frente a margen). Detalle en `docs/cartas-de-efecto.md`.
+- **Escala por tramo**: las ganancias de Bendiciones y Pactos crecen ×1 → ×3 del tramo 1 al 6 (los costos no); las apuestas de
+  los Desafíos se hacen más grandes al principio (×2) y más chicas al final (×0,7), porque son un % de tus puntos actuales.
+  Medido con `node scripts/fate-tiers.mjs`: sin escala, una carta del tramo 6 rendía ~15 % de lo que rinde en el tramo 1;
+  con ella, ~45–70 %, con 2–6 veces más poder por tablero.
+- **Desafíos medidos por habilidad** (0,6 / 0,8 / 0,92): los que terminan la partida al fallar castigan al jugador medio y
+  premian al hábil (Todo o nada en el tramo 1: −11 / −6 / +2 %; en el 6: +6 / +14 / +22 %). El jugador simulado respeta el
+  Desafío que tomó (sin pistas en Voto de silencio y Promesa, sin poder en Sin red).
+- Ajustes tras medir: Corona sale desde el tramo 4 y baja a +15 %; Reloj de oro +2 %/turno (tope +20 %); Gema +20 %; Filo
+  +25 % / −25 %; Bruma +25 %; Usura cobra 2 %; Hoguera da +2 turnos por pista quemada (máx. +4); Alba +4 turnos. Se quitaron
+  Contrarreloj (no encaja con un juego relajado) y Moneda (suerte pura, no es un Pacto).
+- Héroes con el mazo nuevo: siguen a ±5 % de la media en Estándar y Difícil (±10 % en Experto con habilidad media).
+- El **máximo teórico** se calcula sin Desafíos: ganar apuestas permite llegar a él o pasarlo (el medidor topa en 100 %).
+- Rango recalibrado con los nuevos máximos: Estándar S+ 72 · S 64 · A 54 · B 42; Difícil 72 · 64 · 53 · 40; Experto 71 · 63 · 52 · 36.

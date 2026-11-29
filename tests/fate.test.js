@@ -24,10 +24,20 @@ import {
   pickFate,
   rerollFate,
   usesFate,
+  BET_SCALE,
+  KIND_ORDER,
+  TRAMO_SCALE,
+  VOWS,
+  VOW_TRIAL_TURNS,
+  fateFx,
+  fateHintCost,
+  fateText,
+  settleVows,
+  vowState,
 } from '../src/game/fate.js';
 import { LIA_CARGA_EMBER } from '../src/game/fate.js';
 import { boardPure, liaIntact, runGain } from '../src/game/run-points.js';
-import { LIA_INTACT_POINTS, bonusTurns, canHint, snapshotRescue, spendHint } from '../src/game/heroes.js';
+import { LIA_FLAME, canHint, snapshotRescue, spendHint } from '../src/game/heroes.js';
 import { canPaidRevive, payRevive } from '../src/game/shop.js';
 import { baseScore, calcGain } from '../src/engine/scoring.js';
 import { moveLimit } from '../src/engine/difficulty.js';
@@ -48,20 +58,26 @@ const run = (fate = [], extra = {}) => ({
   score: 10000,
   fate,
   fatePicked: fate.length,
+  fateAt: Object.fromEntries(fate.map((id) => [id, 1])), // como elegidas en el tramo 1: valores base (la escala tiene su prueba)
   ...extra,
 });
 
-describe('el mazo de 35 cartas del destino (6 elecciones cada 3 niveles)', () => {
-  it('son 35 cartas distintas, 24 bendiciones y 11 pactos con costo', () => {
+describe('el mazo de 60 cartas del destino (6 elecciones cada 3 niveles)', () => {
+  it('son 60 cartas distintas: 30 Bendiciones (lo seguro), 18 Pactos (ganas y pagas) y 12 Desafíos (la apuesta)', () => {
     expect(FATE_EVERY).toBe(3);
     expect(FATE_PICKS).toBe(6);
-    expect(FATE_CARDS).toHaveLength(35);
-    expect(new Set(FATE_CARDS.map((c) => c.id)).size).toBe(35);
-    expect(new Set(FATE_CARDS.map((c) => c.name)).size).toBe(35);
-    expect(FATE_CARDS.filter((c) => c.kind === 'pact')).toHaveLength(11);
+    expect(FATE_CARDS).toHaveLength(60);
+    expect(new Set(FATE_CARDS.map((c) => c.id)).size).toBe(60);
+    expect(new Set(FATE_CARDS.map((c) => c.name)).size).toBe(60);
+    const count = (k) => FATE_CARDS.filter((c) => c.kind === k).length;
+    expect([count('blessing'), count('pact'), count('challenge')]).toEqual([30, 18, 12]);
+    // las 35 originales siguen en su posición (el código de guardado guarda la posición de cada carta)
+    expect(FATE_CARDS[0].id).toBe('brillo');
+    expect(FATE_CARDS[34].id).toBe('trueque');
     for (const c of FATE_CARDS) {
       expect(c.gain, c.id).toBeTruthy();
-      expect(!!c.cost, `${c.id}: solo los pactos tienen costo`).toBe(c.kind === 'pact');
+      expect(!!c.cost, `${c.id}: las Bendiciones no tienen costo`).toBe(c.kind !== 'blessing');
+      if (c.kind === 'challenge') expect(VOWS[c.fx.vow], c.id).toBeTruthy();
       expect(c.hue, c.id).toHaveLength(2);
       expect(Object.keys(c.fx).length, c.id).toBeGreaterThan(0);
     }
@@ -69,16 +85,16 @@ describe('el mazo de 35 cartas del destino (6 elecciones cada 3 niveles)', () =>
   it('cada carta tiene su propia ilustración y sus propios colores', () => {
     expect(FATE_ART_IDS.sort()).toEqual(FATE_CARDS.map((c) => c.id).sort());
     const arts = FATE_CARDS.map((c) => fateArt(c));
-    expect(new Set(arts).size).toBe(35);
+    expect(new Set(arts).size).toBe(60);
     for (const a of arts) expect(a).toMatch(/^<svg[^>]*viewBox="0 0 64 64".*<\/svg>$/s);
-    expect(new Set(FATE_CARDS.map((c) => c.hue.join())).size).toBe(35);
+    expect(new Set(FATE_CARDS.map((c) => c.hue.join())).size).toBe(60);
   });
   it('el mazo se baraja con la semilla: siempre igual para la misma partida y distinto entre partidas', () => {
     expect(fateDeck(7)).toEqual(fateDeck(7));
     expect(fateDeck(7)).not.toEqual(fateDeck(8));
     expect([...fateDeck(7)].sort()).toEqual(FATE_CARDS.map((c) => c.id).sort());
   });
-  it('cada tramo ofrece 3 cartas nuevas para todos los héroes (18 vistas de 35 sin repetirse)', () => {
+  it('cada tramo ofrece 3 cartas nuevas para todos los héroes (18 vistas de 60 sin repetirse)', () => {
     expect(FATE_OFFER_BY_HERO).toEqual({ lia: 3, jean: 3, van: 3 });
     for (const hero of ['lia', 'jean', 'van']) {
       const r = run([], { hero });
@@ -113,7 +129,7 @@ describe('el mazo de 35 cartas del destino (6 elecciones cada 3 niveles)', () =>
 describe('barajado justo del mazo (tríos equilibrados y cartas de cierre tarde)', () => {
   const kindOf = (id) => fateById(id).kind;
   const trioOf = (deck, city) => deck.slice((city - 1) * 3, city * 3);
-  it('en 400 semillas, todos los tríos de los 6 tramos cumplen las reglas', () => {
+  it('en 400 semillas, todos los tríos traen 1 Bendición, 1 Pacto y 1 Desafío (en ese orden) y cumplen las reglas', () => {
     for (let seed = 1; seed <= 400; seed++) {
       const deck = fateDeck(seed);
       expect(deck).toHaveLength(FATE_CARDS.length);
@@ -121,7 +137,7 @@ describe('barajado justo del mazo (tríos equilibrados y cartas de cierre tarde)
       for (let city = 1; city <= FATE_PICKS; city++) {
         const trio = trioOf(deck, city);
         expect(fairOffer(trio, city), `semilla ${seed} tramo ${city}: ${trio}`).toBe(true);
-        expect(trio.filter((id) => kindOf(id) === 'pact').length).toBeLessThan(3);
+        expect(trio.map(kindOf)).toEqual(KIND_ORDER);
         for (const id of trio) expect(LATE_FROM[id] || 0).toBeLessThanOrEqual(city);
       }
     }
@@ -136,15 +152,16 @@ describe('barajado justo del mazo (tríos equilibrados y cartas de cierre tarde)
       }
     }
   });
-  it('los tramos 1–2 siempre traen una carta base y todos mezclan puntaje con margen', () => {
+  it('una carta de cada categoría; la Bendición y el Pacto no hacen lo mismo; carta base en los tramos 1–2', () => {
     expect(BASE_UNTIL).toBe(2);
-    expect(fairOffer(['abismo', 'frenesi', 'vidrio'], 6)).toBe(false); // 3 pactos
-    expect(fairOffer(['brillo', 'fortuna', 'destello'], 2)).toBe(false); // solo puntaje
-    expect(fairOffer(['respiro', 'holgura', 'fenix'], 3)).toBe(false); // solo margen
-    expect(fairOffer(['vidrio', 'cuerda-floja', 'respiro'], 1)).toBe(true);
-    expect(fairOffer(['vidrio', 'cuerda-floja', 'holgura'], 1)).toBe(false); // sin carta base en el tramo 1
-    expect(fairOffer(['frenesi', 'respiro', 'brillo'], 2)).toBe(false); // cierre demasiado pronto
-    expect(fairOffer(['frenesi', 'respiro', 'brillo'], 3)).toBe(true);
+    expect(fairOffer(['respiro', 'cuerda-floja', 'doble-o-nada'], 3)).toBe(true); // margen + puntaje + apuesta
+    expect(fairOffer(['respiro', 'trueque', 'doble-o-nada'], 3)).toBe(false); // Bendición y Pacto, los dos de turnos
+    expect(fairOffer(['fortuna', 'vidrio', 'doble-o-nada'], 3)).toBe(false); // los dos de puntos
+    expect(fairOffer(['respiro', 'brillo', 'doble-o-nada'], 3)).toBe(false); // dos Bendiciones
+    expect(fairOffer(['respiro', 'vidrio', 'cuerda-floja'], 3)).toBe(false); // sin Desafío
+    expect(fairOffer(['holgura', 'vidrio', 'balanza'], 1)).toBe(false); // sin carta base en el tramo 1
+    expect(fairOffer(['respiro', 'frenesi', 'balanza'], 2)).toBe(false); // cierre demasiado pronto
+    expect(fairOffer(['respiro', 'frenesi', 'balanza'], 3)).toBe(true);
   });
   it('el cambio de cartas también cumple las reglas de su tramo y sigue siendo determinista', () => {
     for (let seed = 1; seed <= 120; seed++) {
@@ -199,8 +216,12 @@ describe('efectos acumulativos', () => {
     const base = calcGain(12, 10, 2).total;
     expect(runGain(run(), 12, 10, 2).total).toBe(base);
     expect(runGain(run(['fortuna']), 12, 10, 2).total).toBe(base + Math.round(base * 0.12));
-    const withSun = runGain(run(['fortuna'], { hero: 'lia', relic: undefined }), 12, 10, 2).total;
-    expect(withSun).toBe(Math.round(runGain(run(['fortuna']), 12, 10, 2).total * 1.15));
+    // Medallón solar (Lía): cada movimiento de más resta la mitad de puntos → 12 mov. puntúan como 11
+    const withSun = runGain(run(['fortuna'], { hero: 'lia', relic: undefined }), 12, 10, 2);
+    expect(withSun.total).toBe(runGain(run(['fortuna']), 11, 10, 2).total);
+    expect(withSun.eff).toBeCloseTo(0.8); // la racha y la dificultad adaptativa usan la eficiencia real
+    // en un Perfecto no cambia nada (no sube el máximo teórico)
+    expect(runGain(run([], { hero: 'lia', relic: undefined }), 10, 10, 2).total).toBe(calcGain(10, 10, 2).total);
   });
   it('Destello, Racha larga, Racha firme y Vidrio cambian las reglas del puntaje', () => {
     expect(fateRules(run())).toEqual({ perfect: 0.2, streakCap: 5, streakEff: 0.9 });
@@ -278,7 +299,7 @@ describe('pactos: beneficio con costo', () => {
     expect(o.r.score).toBe(9000);
     const p = pick('bolsillo');
     pickFate(p.r, 'bolsillo', p.city);
-    expect(p.r.hints).toBe(6);
+    expect(p.r.hints).toBe(3 + Math.round(3 * TRAMO_SCALE[p.city])); // 3 pistas, más si sale tarde
   });
   it('Brújula y Cosecha pagan al cerrar cada tramo, una sola vez', () => {
     const r = run(['brujula', 'cosecha'], { score: 0, hints: 0 });
@@ -350,27 +371,21 @@ describe('pactos: beneficio con costo', () => {
     applyAdventureWin(plainStreak, { n: 13, moves: 15, opt: 10 }, { total: 100, eff: 0.5 });
     expect(plainStreak.streak).toBe(0);
   });
-  it('Lía gana la Brasa intacta (+12 %) si termina sin entrar en su reserva; Ascetismo premia no usar ayudas', () => {
-    const lia = run([], { hero: 'lia' });
-    const reserve = bonusTurns('lia', 10, 1);
+  it('la Llamarada de Lía suma puntos solo en su tablero; Carga premia sus Perfectos; Ascetismo premia no usar ayudas', () => {
     const G = { n: 5, opt: 10, limit: 30, bought: 0 };
-    expect(liaIntact(lia, G, 30 - reserve)).toBe(true);
-    expect(liaIntact(lia, G, 31 - reserve)).toBe(false);
-    expect(liaIntact(run([], { hero: 'jean' }), G, 10)).toBe(false);
-    expect(liaIntact(run(['juramento'], { hero: 'lia' }), G, 10)).toBe(false);
-    const base = runGain(run([], { hero: 'jean' }), 12, 10, 0, G).total;
-    const ember = runGain(lia, 12, 10, 0, G);
-    expect(ember.ember).toBe(true);
-    expect(ember.total).toBe(base + Math.round(calcGain(12, 10, 0).total * LIA_INTACT_POINTS));
-    // Carga: la Brasa de Lía da +26 % en vez de +18 %
-    const carga = runGain(run(['carga'], { hero: 'lia' }), 12, 10, 0, G);
-    expect(carga.total).toBe(
-      calcGain(12, 10, 0).total + Math.round(calcGain(12, 10, 0).total * (LIA_INTACT_POINTS + LIA_CARGA_EMBER)),
-    );
-    // Eco del poder: la Brasa aguanta 1 turno de reserva gastado
-    const eco = run(['power-echo'], { hero: 'lia' });
-    expect(liaIntact(eco, G, 31 - reserve)).toBe(true);
-    expect(liaIntact(eco, G, 32 - reserve)).toBe(false);
+    const lia = run([], { hero: 'lia', flameLevel: 5 });
+    expect(liaIntact(lia, G)).toBe(true);
+    expect(liaIntact(run([], { hero: 'lia', flameLevel: 4 }), G)).toBe(false);
+    expect(liaIntact(run([], { hero: 'jean', flameLevel: 5 }), G)).toBe(false);
+    expect(liaIntact(run(['juramento'], { hero: 'lia', flameLevel: 5 }), G)).toBe(false);
+    const plain = runGain(run([], { hero: 'lia' }), 10, 10, 0, G).total;
+    const lit = runGain(lia, 10, 10, 0, G);
+    expect(lit.ember).toBe(true);
+    expect(lit.total).toBe(plain + Math.round(baseScore(10) * LIA_FLAME.points));
+    // Carga: con Lía, +15 % en tableros Perfectos (en los demás, nada)
+    const carga = run(['carga'], { hero: 'lia' });
+    expect(runGain(carga, 10, 10, 0, G).total).toBe(plain + Math.round(calcGain(10, 10, 0).total * LIA_CARGA_EMBER));
+    expect(runGain(carga, 12, 10, 0, G).total).toBe(runGain(run([], { hero: 'lia' }), 12, 10, 0, G).total);
     const monk = run(['ascetismo'], { hero: 'jean' });
     expect(boardPure(monk, G, 12)).toBe(true);
     expect(boardPure({ ...monk, powerUsedLevel: 5 }, G, 12)).toBe(false);
@@ -379,5 +394,133 @@ describe('pactos: beneficio con costo', () => {
   });
   it('todas las cartas existen por id', () => {
     for (const c of FATE_CARDS) expect(fateById(c.id)).toBe(c);
+  });
+});
+
+describe('escala por tramo: la misma carta vale más si aparece tarde', () => {
+  const card = (id) => fateById(id);
+  it('las ganancias crecen ×1 → ×3 del tramo 1 al 6; los costos no cambian', () => {
+    expect(TRAMO_SCALE.slice(1)).toEqual([1, 1.1, 1.25, 1.5, 2, 3]);
+    expect([1, 3, 6].map((c) => fateFx(card('respiro'), c).turns)).toEqual([2, 3, 6]);
+    expect([1, 4, 6].map((c) => fateFx(card('fortuna'), c).points)).toEqual([0.12, 0.18, 0.36]);
+    expect(fateFx(card('cuerda-floja'), 6)).toMatchObject({ points: 0.9, turns: -2 }); // +30 % ×3 con tope +90 %; el costo igual
+    expect(fateFx(card('destello'), 6).perfect).toBe(0.8); // crece lo que pasa del +20 %
+    expect(fateFx(card('racha-larga'), 6).streakCap).toBe(14);
+  });
+  it('el texto de la carta muestra el valor de su tramo', () => {
+    expect(fateText(card('respiro'), 1).gain).toBe('+2 turnos extra en cada tablero');
+    expect(fateText(card('respiro'), 6).gain).toBe('+6 turnos extra en cada tablero');
+    expect(fateText(card('calma'), 1).gain).toBe('+1 turno extra en cada tablero y +2 pistas al elegirla');
+    expect(fateText(card('racha-larga'), 1).gain).toBe('La racha llega hasta ×1,8 (antes ×1,5)');
+  });
+  it('en la partida, cada carta cuenta con el tramo en que se eligió', () => {
+    const r = run([]);
+    r.fate = ['respiro'];
+    r.fateAt = { respiro: 5 };
+    expect(fateTurns(r, { opt: 10, pieces: [], n: 16 })).toBe(4);
+    delete r.fateAt; // partidas guardadas sin `fateAt`: la carta k-ésima se eligió en el tramo k
+    expect(fateTurns(r, { opt: 10, pieces: [], n: 16 })).toBe(2);
+  });
+});
+
+describe('Desafíos: apuestas sobre tu puntaje', () => {
+  const vowRun = (id, city, extra = {}) => {
+    const r = run([], { score: 10000, hints: 3, ...extra });
+    r.fatePicked = city - 1;
+    r.fateDeck = [...fateDeck(46)];
+    // pone la carta en la oferta de ese tramo para poder elegirla
+    const at = (city - 1) * 3 + 2;
+    const from = r.fateDeck.indexOf(id);
+    [r.fateDeck[at], r.fateDeck[from]] = [r.fateDeck[from], r.fateDeck[at]];
+    expect(pickFate(r, id, city)).toBeTruthy();
+    return r;
+  };
+  const board = (o = {}) => ({ perfect: true, hinted: false, powered: false, extra: 0, spare: 6, kept: true, ...o });
+  it('lo que se apuesta es mayor al principio (tus puntos son pocos) y menor al final', () => {
+    expect(BET_SCALE.slice(1)).toEqual([2, 1.5, 1.2, 1, 0.85, 0.7]);
+    expect(fateText(fateById('doble-o-nada'), 1)).toEqual({
+      gain: 'Perfecto en el próximo tablero: +50 % de tus puntos',
+      cost: 'Si no, pierdes el 50 %',
+    });
+    expect(fateText(fateById('doble-o-nada'), 6).gain).toBe('Perfecto en el próximo tablero: +20 % de tus puntos');
+  });
+  it('Doble o nada: Perfecto en el tablero siguiente gana; si no, pierde lo mismo', () => {
+    const win = vowRun('doble-o-nada', 4);
+    expect(settleVows(win, 12, board()).results).toEqual([]); // aún no empieza (es el tablero 13)
+    expect(settleVows(win, 13, board()).results[0]).toMatchObject({ ok: true, score: 2500 });
+    expect(win.score).toBe(12500);
+    expect(vowState(win, 'doble-o-nada')).toBe('won');
+    const lose = vowRun('doble-o-nada', 4);
+    expect(vowState(lose, 'doble-o-nada')).toBe('live');
+    settleVows(lose, 13, board({ perfect: false }));
+    expect(lose.score).toBe(7500);
+    expect(lose.vows).toEqual([]);
+  });
+  it('Todo o nada y Sangre fría terminan la partida si fallan; Racha de fuego dura 3 tableros', () => {
+    const all = vowRun('todo-o-nada', 4);
+    expect(settleVows(all, 13, board({ perfect: false })).end).toBe(true);
+    const cold = vowRun('sangre-fria', 4);
+    expect(settleVows(cold, 13, board()).results).toEqual([]); // sigue en juego
+    expect(settleVows(cold, 14, board()).results[0]).toMatchObject({ ok: true, score: 6000 });
+    const fire = vowRun('racha-fuego', 4);
+    settleVows(fire, 13, board());
+    expect(settleVows(fire, 14, board({ perfect: false })).results[0]).toMatchObject({ ok: false, score: -3000 });
+  });
+  it('cada Desafío mide algo distinto: pistas, poder, turnos de sobra, movimientos de más, racha', () => {
+    const cases = [
+      ['voto-silencio', { hinted: true }],
+      ['sin-red', { powered: true }],
+      ['margen-oro', { spare: 2 }],
+      ['precision', { extra: 2 }],
+      ['balanza', { extra: 3 }],
+      ['cadena', { kept: false }],
+      ['promesa', { hinted: true }],
+    ];
+    for (const [id, fail] of cases) {
+      const r = vowRun(id, 4);
+      expect(settleVows(r, 13, board(fail)).results[0], id).toMatchObject({ ok: false });
+      expect(r.score, id).toBeLessThan(10000);
+    }
+  });
+  it('Prueba de fuego quita turnos al tablero siguiente; Promesa dura hasta el 21', () => {
+    const trial = vowRun('prueba-fuego', 4);
+    expect(fateTurns(trial, { opt: 10, pieces: [], n: 13 })).toBe(-VOW_TRIAL_TURNS);
+    expect(fateTurns(trial, { opt: 10, pieces: [], n: 14 })).toBe(0);
+    const promise = vowRun('promesa', 2);
+    for (let n = 7; n < 21; n++) expect(settleVows(promise, n, board()).results).toEqual([]);
+    expect(settleVows(promise, 21, board()).results[0]).toMatchObject({ ok: true });
+  });
+  it('un Desafío sin sentido por tu Pacto no se activa (Sin red con Juramento, Voto de silencio con Temerario)', () => {
+    const r = run(['temerario']);
+    r.fatePicked = 1;
+    r.fateDeck = [...fateDeck(46)];
+    const at = 5,
+      from = r.fateDeck.indexOf('voto-silencio');
+    [r.fateDeck[at], r.fateDeck[from]] = [r.fateDeck[from], r.fateDeck[at]];
+    pickFate(r, 'voto-silencio', 2);
+    expect(r.vows || []).toEqual([]);
+    expect(fateMuted(r, 'voto-silencio')).toBe(true);
+  });
+  it('al ganar un tablero se resuelven en la partida real y Todo o nada fallado deja la partida por terminar', () => {
+    const r = vowRun('todo-o-nada', 4, { level: 13, streak: 0, adj: 0 });
+    applyAdventureWin(r, { n: 13, moves: 12, opt: 10, limit: 20, bought: 0 }, { total: 500, eff: 0.8 });
+    expect(r.vowLost).toBe(13);
+    expect(r.pendingClear.vows[0]).toMatchObject({ id: 'todo-o-nada', ok: false, end: true });
+  });
+});
+
+describe('Pactos nuevos', () => {
+  it('Bruma hace que cada pista gaste 2; Hoguera quema tus pistas por turnos; Diezmo cambia puntos por pistas', () => {
+    expect(fateHintCost(run(['bruma']))).toBe(2);
+    const r = run([], { hints: 2 });
+    r.fatePicked = 0;
+    r.fateDeck = [...fateDeck(46)];
+    const from = r.fateDeck.indexOf('hoguera');
+    [r.fateDeck[1], r.fateDeck[from]] = [r.fateDeck[from], r.fateDeck[1]];
+    const out = pickFate(r, 'hoguera', 1);
+    expect(out).toMatchObject({ burned: 2, burnTurns: 4 });
+    expect(r.hints).toBe(0);
+    expect(fateTurns(r, { opt: 10, pieces: [], n: 4 })).toBe(4);
+    expect(fatePoints(run(['diezmo']), { opt: 10, n: 5 })).toBeCloseTo(-0.1);
   });
 });

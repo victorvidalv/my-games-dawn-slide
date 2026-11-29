@@ -6,6 +6,7 @@ import { EN } from '../src/i18n/en.js';
 import { CHAPTERS, HERO_LORE, HERO_TALK, HERO_TUTORIAL_TALK } from '../src/data/story.js';
 import { HEROES } from '../src/game/heroes.js';
 import { ZONES } from '../src/data/zones.js';
+import { FATE_CARDS, fateText } from '../src/game/fate.js';
 
 await loadAllDicts(); // los diccionarios se cargan por demanda: los tests los necesitan todos
 
@@ -115,6 +116,16 @@ describe('idioma: el inglés es el idioma por defecto y cubre la historia', () =
     for (const [es, en] of Object.entries(EN)) expect(en.trim().length, es).toBeGreaterThan(0);
   });
 
+  it('las 60 cartas del destino se traducen con los valores de cada tramo (inglés y chino)', () => {
+    const bad = [];
+    for (const card of FATE_CARDS)
+      for (const city of [1, 3, 6]) {
+        const { gain, cost } = fateText(card, city);
+        for (const text of [card.name, gain, cost].filter(Boolean))
+          for (const code of ['en', 'zh']) if (tr(text, code) === text) bad.push(`${code} · ${card.id} · ${text}`);
+      }
+    expect(bad).toEqual([]);
+  });
   it('no queda ningún texto en español del código sin traducción al inglés (vigilante de futuros textos)', () => {
     const norm = (x) => x.replace(/\s+/g, ' ').trim();
     const keys = new Set(Object.keys(EN).map(norm));
@@ -139,7 +150,7 @@ describe('idioma: el inglés es el idioma por defecto y cubre la historia', () =
       /[áéíóúñ¿¡ÁÉÍÓÚÑ]|\b(el|la|los|las|de|del|un|una|tu|tus|que|con|para|por|se|te|al|nivel|niveles|pista|turnos?|puntos?|tienda|elige|volver|siguiente|jugar|salir|héroe|camino|tablero|pieza|movimientos?|llave|sello|aventura|partida|ahora|aquí|cada|más|sin|ya|como|pero|este|esta|todo|hasta|sobre|solo|muy|bien|otra|otro)\b/i;
     // Textos que se componen por trozos (se traducen por separado en pantalla) o que no se ven: se revisaron a mano con scripts/i18n-diff.js
     const REVIEWED =
-      /(Pieza ilegible|^Lía$|^Don Dublón$|X\+X puntos|es propio de tu héroe|XXX Sellos|XArrastra|Mueve la pieza brillante|Pagaste por revivir|XNivel máx|X en el nivel X\. El Sello)/;
+      /(Pieza ilegible|^Lía$|^Don Dublón$|X\+X puntos|es propio de tu héroe|XXX Sellos|XArrastra|Mueve la pieza brillante|Pagaste por revivir|XNivel máx|X en el nivel X\. El Sello|^(todo-o-nada|sin-red)$)/; // ids de cartas
     const missing = [];
     for (const f of walk('src').filter((x) => x.endsWith('.js') && !/i18n|tools|audio[\\/]themes|qr\.js/.test(x))) {
       const re = /(['"`])((?:\\.|(?!\1)[^\\\n])*?)\1/g;

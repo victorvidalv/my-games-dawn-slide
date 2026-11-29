@@ -11,7 +11,8 @@ import { giftOf } from '../src/game/relics.js';
 import { perfectRunScore } from '../src/game/rank.js';
 
 const restarts = Number(process.argv[2] || 60);
-const ids = FATE_CARDS.map((c) => c.id);
+// sin Desafíos: el máximo es la mejor partida sin apostar (ganar apuestas permite llegar a él o pasarlo; el medidor topa en 100 %)
+const ids = FATE_CARDS.filter((c) => c.kind !== 'challenge').map((c) => c.id);
 const PATHS = [1, 50, 75];
 
 function climb(hero, start, rng) {

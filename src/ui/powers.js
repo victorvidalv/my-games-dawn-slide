@@ -89,7 +89,7 @@ export async function activatePower() {
     if (S.G === G && S.run === run && !G.done) {
       $('msg').textContent =
         action.kind === 'flame'
-          ? 'Llamarada activa: límite al mínimo perfecto, pistas bloqueadas y ×2 puntaje base.'
+          ? 'Llamarada activa: límite al mínimo perfecto, pistas bloqueadas y más puntaje.'
           : `${name} usado. Se renueva en el próximo tablero.`;
       sfx.powerEnd(up);
       await wait(reduced ? 40 : 200);

@@ -3,9 +3,9 @@ import { Music } from '../audio/music.js';
 import { tone } from '../audio/sound.js';
 import { $ } from '../dom.js';
 import { MAX_LEVEL } from '../engine/difficulty.js';
-import { fateCards } from '../game/fate.js';
+import { fateCards, fateCityOf, fateText } from '../game/fate.js';
 import { relicFor } from '../game/relics.js';
-import { maxScoreFor, nextRank, rankScale, runRank } from '../game/rank.js';
+import { maxScoreFor, runRank } from '../game/rank.js';
 import { recordBest, startRun } from '../game/session.js';
 import { S, discardRun, heroOf, pathOf, persist, rememberConfig, store } from '../state.js';
 import { bestAdventureRecord } from '../game/save-merge.js';
@@ -38,7 +38,7 @@ function renderBuildSummary(el, snapshot) {
     ? `<ul class="build-cards">${cards
         .map(
           (c) =>
-            `<li class="build-card is-${c.kind}" style="--fa:${c.hue[0]};--fb:${c.hue[1]}" title="${c.name}: ${c.gain}"><span class="build-card-art">${fateArt(c)}</span><small>${c.name}</small></li>`,
+            `<li class="build-card is-${c.kind}" style="--fa:${c.hue[0]};--fb:${c.hue[1]}" title="${c.name}: ${fateText(c, fateCityOf(snapshot, c.id)).gain}"><span class="build-card-art">${fateArt(c)}</span><small>${c.name}</small></li>`,
         )
         .join('')}</ul>`
     : '';
@@ -46,63 +46,78 @@ function renderBuildSummary(el, snapshot) {
   el.hidden = false;
 }
 /**
- * Escala de rango: un bloque por letra (C, B, A, S, S+) con los puntos que pide; un marcador sube hasta tu puntaje
- * y se queda en su bloque. Debajo: cuánto te falta para la siguiente letra.
+ * Medidor de la partida: lo alcanzado frente al máximo teórico de tu héroe en tu modificador (todo Perfecto con las mejores
+ * cartas). Una barra se llena desde 0 mientras cuentan los puntos y el porcentaje; al terminar se llama a `onDone`.
+ * `scoreEl` (opcional) cuenta los mismos puntos fuera del medidor (la cifra grande de la derrota).
  */
-function renderRankScale(el, snapshot) {
-  if (!el) return;
+let meterAnim = 0;
+function animateMaxMeter(el, snapshot, { scoreEl = null, onDone = () => {} } = {}) {
+  if (!el) return onDone();
   const nf = new Intl.NumberFormat(numLocale());
-  const score = snapshot.score || 0;
-  const g = runRank(snapshot);
-  const blocks = rankScale(snapshot.start, snapshot.hero);
-  const at = blocks.findIndex((b) => b.grade === g.grade);
-  const b = blocks[at];
-  const within = b.to > b.from ? Math.min(1, Math.max(0, (score - b.from) / (b.to - b.from))) : 1;
-  const pos = ((at + (g.grade === 'S+' ? 0.5 : within)) / blocks.length) * 100;
-  const up = nextRank(g.pct, snapshot.start);
-  const need = up ? Math.max(0, blocks[at + 1].from - score) : 0;
+  const score = Math.max(0, snapshot.score || 0);
+  const max = maxScoreFor(snapshot.start, snapshot.hero);
+  const pct = Math.min(1, score / max);
   el.innerHTML =
-    `<div class="rank-scale-track">${blocks
-      .map(
-        (x, i) =>
-          `<div class="rank-step${i === at ? ' is-here' : ''}${i < at ? ' is-passed' : ''}" data-grade="${x.cls}">` +
-          `<b>${x.grade}</b><small>${nf.format(x.from)}${i + 1 < blocks.length ? '' : '+'}</small></div>`,
-      )
-      .join(
-        '',
-      )}<span class="rank-marker" style="--to:${pos.toFixed(2)}%"><i></i><em>${nf.format(score)}</em></span></div>` +
-    `<p class="rank-scale-note">${
-      up
-        ? `Estás en ${g.grade}: te faltan ${nf.format(need)} pts para ${up.grade}`
-        : 'Rango S+: ¡puntaje casi perfecto!'
-    }</p>` +
-    `<p class="rank-scale-max">${`Máximo con tu héroe: ${nf.format(maxScoreFor(snapshot.start, snapshot.hero))} pts (mejores cartas, con todo perfecto).`}</p>`;
+    `<div class="mm-head"><small>DEL MÁXIMO TEÓRICO</small><b class="mm-pct">0 %</b></div>` +
+    `<div class="mm-bar" role="presentation"><i class="mm-fill"></i></div>` +
+    `<div class="mm-foot"><span><small>Tu puntaje</small><b class="mm-now">0</b></span>` +
+    `<span><small>Máximo teórico</small><b>${nf.format(max)}</b></span></div>`;
   el.hidden = false;
-  el.classList.remove('is-run');
-  void el.offsetWidth; // reinicia la animación
-  el.classList.add('is-run');
+  el.classList.remove('is-done');
+  const fill = el.querySelector('.mm-fill'),
+    pctEl = el.querySelector('.mm-pct'),
+    nowEl = el.querySelector('.mm-now');
+  const paint = (k) => {
+    fill.style.width = `${(pct * k * 100).toFixed(2)}%`;
+    pctEl.textContent = `${Math.floor(pct * k * 100).toLocaleString(numLocale())} %`;
+    nowEl.textContent = nf.format(Math.round(score * k));
+    if (scoreEl) scoreEl.textContent = nowEl.textContent;
+  };
+  cancelAnimationFrame(meterAnim);
+  const finish = () => {
+    paint(1);
+    el.classList.add('is-done');
+    onDone();
+  };
+  if (reducedMotion() || !score) return finish();
+  const ms = 900 + 1100 * pct,
+    t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / ms);
+    paint(1 - Math.pow(1 - k, 3));
+    if (k < 1) meterAnim = requestAnimationFrame(step);
+    else finish();
+  };
+  paint(0);
+  meterAnim = requestAnimationFrame(step);
 }
+/** La letra ya queda puesta (y accesible) pero oculta: aparece de un salto cuando el medidor termina de llenarse. */
+const holdGrade = (gradeEl, g) => {
+  if (!gradeEl) return;
+  gradeEl.textContent = g.grade;
+  gradeEl.dataset.grade = g.cls;
+  gradeEl.title = `${g.pct.toLocaleString(numLocale())} % del máximo`;
+  gradeEl.classList.remove('rank-pop');
+  gradeEl.classList.add('is-waiting');
+};
+const popGrade = (gradeEl) => {
+  if (!gradeEl) return;
+  gradeEl.classList.remove('is-waiting', 'rank-pop');
+  void gradeEl.offsetWidth; // reinicia la animación de entrada
+  gradeEl.classList.add('rank-pop');
+};
 function renderGradeAndStats({ gradeEl, statsEl, nearEl, scaleEl, victory, snapshot, bestScore }) {
   const boards = victory ? MAX_LEVEL : Math.max(0, (snapshot.level || 1) - 1);
   const perfects = snapshot.perfects || 0;
   const bestStreak = Math.max(snapshot.bestStreak || 0, snapshot.streak || 0);
   const pacts = fateCards(snapshot).filter((c) => c.kind === 'pact').length;
-  const g = runRank(snapshot);
-  renderRankScale(scaleEl, snapshot);
-  if (gradeEl) {
-    gradeEl.textContent = g.grade;
-    gradeEl.dataset.grade = g.cls;
-    gradeEl.title = `${g.pct.toLocaleString(numLocale())} % del máximo`;
-    gradeEl.classList.remove('rank-pop');
-    void gradeEl.offsetWidth; // reinicia la animación de entrada
-    gradeEl.classList.add('rank-pop');
-  }
+  holdGrade(gradeEl, runRank(snapshot));
+  animateMaxMeter(scaleEl, snapshot, { onDone: () => popGrade(gradeEl) });
   if (statsEl) {
     statsEl.innerHTML =
       `<div><small>PERFECTOS</small><b>${perfects}/${boards || MAX_LEVEL}</b></div>` +
       `<div><small>MEJOR RACHA</small><b>${bestStreak}</b></div>` +
-      `<div><small>PACTOS</small><b>${pacts}</b></div>` +
-      `<div class="run-stats-wide"><small>DEL MÁXIMO POSIBLE</small><b>${g.pct.toLocaleString(numLocale())} %</b></div>`;
+      `<div><small>PACTOS</small><b>${pacts}</b></div>`;
     statsEl.hidden = false;
   }
   if (nearEl) {
@@ -210,88 +225,24 @@ function showFinale(prac, p, score, broken, snapshot, bestScore) {
 }
 
 /**
- * Derrota: los puntos cuentan desde 0 y, a la vez, una barra recorre las letras C → S+ de la dificultad del camino
- * (cada letra con los puntos que pide en esa dificultad). La letra grande cambia cuando la cuenta cruza cada tramo,
- * así se ve cómo llegaste a tu rango; al terminar aparece lo que falta para la siguiente.
+ * Derrota, minimalista: solo los puntos (cuentan desde 0) y «Entendido», que vuelve al inicio. «Más detalles» despliega
+ * el nivel alcanzado, la distancia al récord y el medidor frente al máximo teórico (que se llena al abrirlo) con la letra.
  */
-let rankAnim = 0;
 function animateDefeatRank(snapshot) {
-  const el = $('overRank'),
-    scoreEl = $('overScore'),
-    gradeEl = $('overGrade');
-  const nf = new Intl.NumberFormat(numLocale());
+  const gradeEl = $('overGrade');
+  holdGrade(gradeEl, runRank(snapshot));
   const score = Math.max(0, snapshot.score || 0);
-  const blocks = rankScale(snapshot.start, snapshot.hero);
-  const final = runRank(snapshot);
-  const at = Math.max(
-    0,
-    blocks.findIndex((b) => b.grade === final.grade),
-  );
-  el.innerHTML = `<ol class="ovr-track">${blocks
-    .map(
-      (b) =>
-        `<li data-grade="${b.cls}"><b>${b.grade}</b><span class="ovr-seg"><i></i></span><small>${nf.format(b.from)}</small></li>`,
-    )
-    .join('')}</ol><p class="ovr-next" hidden></p>`;
-  const items = [...el.querySelectorAll('li')];
-  const up = nextRank(final.pct, snapshot.start);
-  const next = el.querySelector('.ovr-next');
-  if (up) next.innerHTML = `+${nf.format(Math.max(1, blocks[at + 1].from - score))} pts → <b>${up.grade}</b>`;
-  else next.textContent = '★ S+ ★';
-  let shown = -1;
-  const paint = (v, done) => {
-    const idx = done
-      ? at
-      : Math.min(
-          at,
-          Math.max(
-            0,
-            blocks.findLastIndex((b) => v >= b.from),
-          ),
-        );
-    items.forEach((li, i) => {
-      const b = blocks[i];
-      const fill =
-        i < idx ? 1 : i > idx ? 0 : b.to > b.from ? Math.min(1, Math.max(0, (v - b.from) / (b.to - b.from))) : 1;
-      li.querySelector('i').style.width = `${(fill * 100).toFixed(1)}%`;
-      li.classList.toggle('is-on', i <= idx);
-      li.classList.toggle('is-here', i === idx);
-    });
-    if (idx !== shown) {
-      shown = idx;
-      gradeEl.textContent = blocks[idx].grade;
-      gradeEl.dataset.grade = blocks[idx].cls;
-      gradeEl.classList.remove('rank-pop');
-      void gradeEl.offsetWidth; // reinicia el salto de la letra
-      gradeEl.classList.add('rank-pop');
-      if (idx > 0) tone(392 * Math.pow(2, idx / 4), 0.18, 'sine', 0.03);
-    }
-    scoreEl.textContent = nf.format(Math.round(v));
+  if (reducedMotion()) $('overScore').textContent = new Intl.NumberFormat(numLocale()).format(score);
+  else countUp($('overScore'), 0, score, 900 + Math.min(900, score / 60));
+  const more = $('overMore');
+  more.open = false;
+  let shown = false;
+  more.ontoggle = () => {
+    if (!more.open || shown) return;
+    shown = true;
+    animateMaxMeter($('overRank'), snapshot, { onDone: () => popGrade(gradeEl) });
   };
-  gradeEl.title = `${final.pct.toLocaleString(numLocale())} % del máximo`;
-  cancelAnimationFrame(rankAnim);
-  const finish = () => {
-    paint(score, true);
-    next.hidden = false;
-  };
-  if (reducedMotion() || !score) return finish();
-  const ms = 1300 + 450 * at,
-    t0 = performance.now();
-  const step = (t) => {
-    const k = Math.min(1, (t - t0) / ms);
-    paint(score * (1 - Math.pow(1 - k, 3)), false);
-    if (k < 1) rankAnim = requestAnimationFrame(step);
-    else finish();
-  };
-  paint(0, false);
-  rankAnim = requestAnimationFrame(step);
 }
-/* Derrota: «Jugar de nuevo» vuelve a abrir el mismo camino (elige héroe y empieza) */
-let retryStart = 1;
-$('bRetry').onclick = () => {
-  $('over').classList.remove('show');
-  startRun(retryStart, 'c');
-};
 export function endRun(victory, why) {
   const prac = S.run.mode === 'p',
     p = pathOf(S.run.start),
@@ -322,19 +273,19 @@ export function endRun(victory, why) {
     return;
   }
   endingStory(false, endingHero, S.run.level);
-  $('overTitle').textContent = why === 'retire' ? 'Te retiraste' : 'Es el final';
+  $('overTitle').textContent = why === 'retire' ? 'Te retiraste' : why === 'vow' ? 'El reto te venció' : 'Es el final';
   const reached = Math.min(MAX_LEVEL, Math.max(1, S.run.level || 1));
   $('overLvl').textContent = `${reached}/${MAX_LEVEL}`;
   $('overBar').style.width = `${(reached / MAX_LEVEL) * 100}%`;
   const near = $('overNear'),
+    gapEl = $('overGap'),
     gap = (rec.score || 0) - (S.run.score || 0);
-  near.classList.toggle('is-rec', !prac && !!S.run.recBroken);
-  if (!prac && S.run.recBroken) near.textContent = '★ NUEVO RÉCORD ★';
-  else if (gap > 0) near.textContent = `A ${gap.toLocaleString(numLocale())} pts de tu récord`;
-  near.hidden = !near.classList.contains('is-rec') && !(gap > 0);
-  retryStart = snapshot.start;
+  near.textContent = '★ NUEVO RÉCORD ★';
+  near.hidden = !(!prac && S.run.recBroken);
+  gapEl.textContent = gap > 0 ? `A ${gap.toLocaleString(numLocale())} pts de tu récord` : '';
+  gapEl.hidden = !near.hidden || !(gap > 0);
   $('over').classList.add('show');
   animateDefeatRank(snapshot);
-  $('bRetry').focus();
+  $('bToMenu').focus();
   discardRun();
 }

@@ -11,7 +11,17 @@ import { clearRewards, heroPactHints } from './heroes.js';
 import { giftOf } from './relics.js';
 import { bestAdventureRecord } from './save-merge.js';
 import { canPaidRevive, hasRevive, useFreeRetry, useRevive } from './shop.js';
-import { FATE_EVERY, FATE_PICKS, fateById, fateDeck, fatePerfectHints, nextStreak } from './fate.js';
+import {
+  FATE_EVERY,
+  FATE_PICKS,
+  fateById,
+  fateDeck,
+  fatePerfectHints,
+  fateWinHints,
+  keepsStreak,
+  nextStreak,
+  settleVows,
+} from './fate.js';
 import { runRank } from './rank.js';
 import { nextAdj } from './run-points.js';
 
@@ -227,8 +237,27 @@ export function applyAdventureWin(run, G, gain) {
   run.bestStreak = Math.max(run.bestStreak || 0, run.streak);
   run.adj = nextAdj(run.adj, run.level, gain.eff);
   clearRewards(run, G.n);
-  run.hints = (run.hints || 0) + fatePerfectHints(run, G.moves, G.opt, G.n); // Maestría
-  run.pendingClear = { level: G.n, gain: gain.total, moves: G.moves, opt: G.opt };
+  run.hints = (run.hints || 0) + fatePerfectHints(run, G.moves, G.opt, G.n) + fateWinHints(run); // Maestría, Espejo roto
+  const perfect = G.moves <= G.opt;
+  run.lastPerfect = perfect ? G.n : 0; // Ritmo
+  // retos de las cartas (Todo o nada, Doble o nada, Voto de silencio): se resuelven al superar su tablero
+  const vow = settleVows(run, G.n, {
+    perfect,
+    hinted: run.helpAt === G.n,
+    powered: run.powerUsedLevel === G.n || run.flameLevel === G.n,
+    extra: G.moves - G.opt,
+    spare: G.limit - (G.bought || 0) - G.moves,
+    kept: keepsStreak(run, gain.eff),
+  });
+  if (vow.end) run.vowLost = G.n; // la partida termina tras mostrar el resultado (sobrevive a recargas)
+  run.pendingClear = {
+    level: G.n,
+    gain: gain.total,
+    moves: G.moves,
+    opt: G.opt,
+    ...(vow.results.length ? { vows: vow.results } : {}),
+  };
+  return vow;
 }
 
 /**

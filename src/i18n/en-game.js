@@ -41,41 +41,40 @@ export const EN_GAME = {
   'Ya estás en tu reserva': 'You are already in your reserve',
   'Llamarada encendida: sin reserva y con más puntos en este tablero.':
     'Flare lit: no reserve and more points on this board.',
-  'Apuesta todo el margen por ×2 puntos base': 'Bet your whole margin for ×2 base points',
-  'Apostadora: arriesga todo al inicio para duplicar el puntaje base':
-    'Gambler: risks it all at the start to double the base score',
-  'Solo al inicio del tablero (0 mov.): baja el límite al mínimo perfecto y bloquea pistas a cambio de duplicar (×2) el puntaje base del tablero.':
-    'At the start of the board only (0 moves): lowers the limit to the perfect minimum and locks hints to double (×2) the board’s base score.',
-  '+15 % de puntos en tableros Perfectos': '+15% points on Perfect boards',
+  'Apuesta todo el margen por más puntos': 'Bet your whole margin for more points',
+  'Apostadora: arriesga todo al inicio por más puntaje': 'Gambler: risks it all at the start for a higher score',
+  'Solo al inicio del tablero (0 mov.): baja el límite al mínimo perfecto y bloquea pistas a cambio de más puntaje en ese tablero.':
+    'At the start of the board only (0 moves): lowers the limit to the perfect minimum and locks hints in exchange for more points on that board.',
+  '+5 turnos en cada tablero y los errores restan la mitad de puntos':
+    '+5 turns on every board and mistakes cost half the points',
   'Ceniza impaciente': 'Restless Ash',
-  '−1 turno de margen en cada tablero y −1 pista inicial': '−1 margin turn on every board and −1 starting hint',
-  'Poder: Llamarada, al inicio del tablero (0 mov.) fija el límite en el mínimo perfecto y bloquea pistas para duplicar (×2) el puntaje base. Bendición: Medallón solar (+15 % en tableros Perfectos). Pacto: Ceniza impaciente (−1 turno de margen y −1 pista inicial).':
-    'Power: Flare, at the start of the board (0 moves) sets the limit to the perfect minimum and locks hints to double (×2) base score. Blessing: Sun Medallion (+15% on Perfect boards). Pact: Restless Ash (−1 margin turn and −1 starting hint).',
+  '−1 pista inicial': '−1 starting hint',
+  'Poder: Llamarada, al inicio del tablero (0 mov.) fija el límite en el mínimo perfecto y bloquea pistas a cambio de más puntaje. Bendición: Medallón solar (+5 turnos en cada tablero y los errores restan la mitad de puntos). Pacto: Ceniza impaciente (−1 pista inicial).':
+    'Power: Flare, at the start of the board (0 moves) sets the limit to the perfect minimum and locks hints for more points. Blessing: Sun Medallion (+5 turns on every board and mistakes cost half the points). Pact: Restless Ash (−1 starting hint).',
   'Retrocede cerca de un tercio de tus movimientos (mínimo 3) recuperando esos turnos. 1 uso por tablero (2 en tableros largos).':
     'Rewinds about a third of your moves (at least 3), recovering those turns. 1 use per board (2 on long boards).',
-  '+2 turnos extra en cada tablero': '+2 extra turns on every board',
+  '+1 turno extra en cada tablero': '+1 extra turn on every board',
   'Tiempo prestado': 'Borrowed Time',
-  '−10 % de puntaje en todos los tableros': '−10% score on every board',
-  'Poder: Rebobinar, retrocede cerca de un tercio de tus movimientos (mínimo 3) y recupera esos turnos (2 usos en tableros largos). Bendición: Reloj de arena (+2 turnos extra en cada tablero). Pacto: Tiempo prestado (−10 % de puntaje en todos los tableros).':
-    'Power: Rewind, goes back about a third of your moves (at least 3) and recovers those turns (2 uses on long boards). Blessing: Hourglass (+2 extra turns on every board). Pact: Borrowed Time (−10% score on every board).',
+  '−25 % de puntos en los tableros donde rebobinas': '−25% points on boards where you rewind',
+  'Poder: Rebobinar, retrocede cerca de un tercio de tus movimientos (mínimo 3) y recupera esos turnos (2 usos en tableros largos). Bendición: Reloj de arena (+1 turno extra en cada tablero). Pacto: Tiempo prestado (−25 % de puntos en los tableros donde rebobinas).':
+    'Power: Rewind, goes back about a third of your moves (at least 3) and recovers those turns (2 uses on long boards). Blessing: Hourglass (+1 extra turn on every board). Pact: Borrowed Time (−25% points on boards where you rewind).',
   'Las runas mueven las piezas hacia la salida (~25 % de los pasos pendientes, nunca el último). Consume turnos y requiere al menos 4 pasos.':
     'The runes move pieces toward the exit (~25% of remaining steps, never the last). Uses turns and requires at least 4 steps left.',
-  '+3 pistas iniciales y +10 % de puntos en tableros sin pista':
-    '+3 starting hints and +10% points on boards without hints',
+  '+3 pistas iniciales': '+3 starting hints',
   'Tinta frágil': 'Fragile Ink',
   '−1 turno de margen en cada tablero y −10 % de puntos si usas pista':
     '−1 margin turn on every board and −10% points if you use a hint',
-  'Poder: Trazar destino, ejecuta cerca de un cuarto de los pasos pendientes hacia la salida (requiere 4+ pasos, consume turnos). Bendición: Farol de pistas (+3 pistas iniciales y +10 % sin pista). Pacto: Tinta frágil (−1 turno de margen y −10 % si usas pista).':
-    'Power: Trace Fate, plays about a quarter of remaining steps toward the exit (needs 4+ steps, uses turns). Blessing: Hint Lantern (+3 starting hints and +10% without hints). Pact: Fragile Ink (−1 margin turn and −10% if you use a hint).',
-  'Llamarada activa · perfecto obligatorio (×2)': 'Flare active · perfect required (×2)',
+  'Poder: Trazar destino, ejecuta cerca de un cuarto de los pasos pendientes hacia la salida (requiere 4+ pasos, consume turnos). Bendición: Farol de pistas (+3 pistas iniciales). Pacto: Tinta frágil (−1 turno de margen y −10 % si usas pista).':
+    'Power: Trace Fate, plays about a quarter of remaining steps toward the exit (needs 4+ steps, uses turns). Blessing: Hint Lantern (+3 starting hints). Pact: Fragile Ink (−1 margin turn and −10% if you use a hint).',
+  'Llamarada activa · perfecto obligatorio': 'Flare active · perfect required',
   'Apuesta perdida en este tablero': 'Bet lost on this board',
   'Solo al inicio del tablero (0 mov.)': 'Only at board start (0 moves)',
-  '×2 puntaje base · límite mínimo +1 (Eco) · sin pistas': '×2 base score · min limit +1 (Echo) · no hints',
-  '×2 puntaje base · perfecto obligatorio · sin pistas': '×2 base score · perfect required · no hints',
+  'Más puntaje · límite mínimo +1 (Eco) · sin pistas': 'More points · min limit +1 (Echo) · no hints',
+  'Más puntaje · perfecto obligatorio · sin pistas': 'More points · perfect required · no hints',
   'Pistas bloqueadas por Llamarada.': 'Hints locked by Flare.',
-  'Llamarada activa · ×2 puntaje base · Perfecto obligatorio': 'Flare active · ×2 base score · Perfect required',
-  'Llamarada activa: límite al mínimo perfecto, pistas bloqueadas y ×2 puntaje base.':
-    'Flare active: limit set to perfect minimum, hints locked and ×2 base score.',
+  'Llamarada activa · más puntaje · Perfecto obligatorio': 'Flare active · more points · Perfect required',
+  'Llamarada activa: límite al mínimo perfecto, pistas bloqueadas y más puntaje.':
+    'Flare active: limit set to perfect minimum, hints locked and more points.',
   'Tu poder nunca descansa y +1 turno en cada tablero (Lía: además +15 % de puntos en Perfectos)':
     'Your power never rests and +1 turn on every board (Lía: also +15% points on Perfect boards)',
   '+1 uso de poder en cada tablero (Lía: +1 turno de gracia durante Llamarada)':
@@ -84,8 +83,8 @@ export const EN_GAME = {
   '15 tableros · 150 movimientos ({n} en total)': '15 boards · 150 moves ({n} total)',
   '15 tableros · 150 movimientos (152 en total)': '15 boards · 150 moves (152 total)',
   'Estándar ×1': 'Standard ×1',
-  'Difícil ×1,25': 'Hard ×1.25',
-  'Experto ×1,55': 'Expert ×1.55',
+  'Difícil ×1,3': 'Hard ×1.3',
+  'Experto ×1,7': 'Expert ×1.7',
   'Juega con un héroe y elige tu destino': 'Play with a hero and choose your fate',
   'Atrévete a superar el desafío': 'Dare to beat the challenge',
   'Obtén aspectos para el juego': 'Unlock skins for the game',

@@ -1705,61 +1705,48 @@
       gap: 10px;
     }
   }
+  /* Dificultad: una línea de texto discreta con solo las desbloqueadas; la elegida, subrayada con su color */
   .hero-mods {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    margin: 8px 0 0;
-    padding: 4px;
-    border-radius: 999px;
-    background: rgba(10, 13, 26, 0.68);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 14px;
+    margin: 6px 0 0;
   }
   .hero-mod {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 7px 8px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: #cfc8b8;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    min-height: 0;
+    padding: 4px 2px 5px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #a9a293;
+    font: 700 12.5px/1.1 var(--font-ui);
+    letter-spacing: 0.02em;
     cursor: pointer;
+    background-image: linear-gradient(var(--mc, #43e0c1), var(--mc, #43e0c1)) !important;
+    background-repeat: no-repeat !important;
+    background-position: 50% 100% !important;
+    background-size: 0 2px !important;
     transition:
-      border-color 0.16s ease,
-      background 0.16s ease,
-      color 0.16s ease;
+      color 0.16s ease,
+      background-size 0.2s ease;
   }
-  .hero-mod:hover:not(.locked) {
-    color: #fff5df;
-    background: rgba(255, 255, 255, 0.06);
+  .hero-mod small {
+    font: 700 10.5px/1 var(--font-ui);
+    color: var(--mc, #43e0c1);
+    opacity: 0.85;
+  }
+  .hero-mod:hover {
+    color: #f2ead8;
+    transform: none !important;
   }
   .hero-mod.selected {
-    border-color: color-mix(in srgb, var(--mc, #43e0c1) 75%, transparent);
-    background: color-mix(in srgb, var(--mc, #43e0c1) 20%, rgba(18, 22, 42, 0.94));
     color: #fff7e4;
-  }
-  .hero-mod.locked {
-    opacity: 0.42;
-    cursor: not-allowed;
-  }
-  .hero-mod-top {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    font: 700 12px/1.1 var(--font-ui);
-  }
-  .hero-mod-top strong {
-    font: 700 11px/1 var(--font-ui);
-    color: var(--mc, #43e0c1);
-    opacity: 0.92;
-  }
-  .hero-mod-lock {
-    display: inline-flex;
-    width: 12px;
-    height: 12px;
-    color: #b7b0a0;
+    background-size: 100% 2px !important;
   }
   .sr-only {
     position: absolute;

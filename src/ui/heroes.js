@@ -3,7 +3,7 @@ import { $ } from '../dom.js';
 import { saveRun } from '../game/session.js';
 import { HEROES, canHint, flameBlocksHints } from '../game/heroes.js';
 import { reviveCost, reviveShare } from '../game/shop.js';
-import { PATHS, S, haltBoard, heroOf, pathOf, pathUnlockReq, pathUnlocked, persist, setBusy, store } from '../state.js';
+import { PATHS, S, haltBoard, heroOf, pathOf, pathUnlocked, persist, setBusy, store } from '../state.js';
 import { pathMinRange, pathScoreMult } from '../engine/difficulty.js';
 import { acceptRescue } from '../game/run-logic.js';
 import { boardEl, layout, updateHud } from './board.js';
@@ -78,21 +78,20 @@ export function chooseHero(start = 1, mode = 'c') {
       if (mods) {
         const showMods = pathUnlocked(store, 50);
         mods.hidden = !showMods;
+        // minimalista: solo las dificultades ya desbloqueadas, en una línea de texto; la elegida, subrayada con su color
         mods.innerHTML = showMods
-          ? PATHS.map((m) => {
-              const unlocked = pathUnlocked(store, m.s);
-              const on = m.s === chosenStart;
-              const [minLo, minHi] = pathMinRange(m.s);
-              const mult = pathScoreMult(m.s);
-              const multTxt = mult === 1 ? '×1' : `×${String(mult).replace('.', ',')}`;
-              const req = unlocked ? '' : pathUnlockReq(m.s);
-              return (
-                `<button type="button" class="hero-mod${on ? ' selected' : ''}${unlocked ? '' : ' locked'}" role="radio" aria-checked="${on}" aria-disabled="${!unlocked}" tabindex="${on ? 0 : -1}" data-start="${m.s}" style="--mc:${m.c}" title="${unlocked ? `${m.n}: ${minLo}–${minHi} mov. · ${multTxt} pts` : req}">` +
-                `<span class="hero-mod-top">${unlocked ? '' : `<i class="hero-mod-lock" aria-hidden="true">${icon('lock')}</i>`}<b>${m.n}</b>${unlocked ? `<strong>${multTxt}</strong>` : ''}</span>` +
-                (req ? `<span class="sr-only">${req}</span>` : '') +
-                `</button>`
-              );
-            }).join('')
+          ? PATHS.filter((m) => pathUnlocked(store, m.s))
+              .map((m) => {
+                const on = m.s === chosenStart;
+                const [minLo, minHi] = pathMinRange(m.s);
+                const mult = pathScoreMult(m.s);
+                const multTxt = mult === 1 ? '' : `×${String(mult).replace('.', ',')}`;
+                return (
+                  `<button type="button" class="hero-mod${on ? ' selected' : ''}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-start="${m.s}" style="--mc:${m.c}" title="${m.n}: ${minLo}–${minHi} mov.${multTxt ? ` · ${multTxt} pts` : ''}">` +
+                  `${m.n}${multTxt ? `<small>${multTxt}</small>` : ''}</button>`
+                );
+              })
+              .join('')
           : '';
         mods.querySelectorAll('button').forEach((b) => {
           b.onclick = () => {
@@ -157,6 +156,8 @@ export function chooseHero(start = 1, mode = 'c') {
     Music.scene('heroes');
   });
 }
+/** Ícono del botón de poder de cada héroe. */
+const POWER_ICON = { lia: 'flame', jean: 'rewind', van: 'stars' };
 export function updateHeroHud() {
   if (!S.run || !S.G) return;
   const h = heroOf(),
@@ -178,9 +179,12 @@ export function updateHeroHud() {
   button.hidden = false;
   button.disabled = S.busy || !status.ok;
   button.dataset.hero = h.id;
-  $('powerIcon').innerHTML = icon({ jean: 'clock', lia: 'flame' }[h.id] || 'stars');
+  // solo ícono (distinto para cada héroe); el nombre y el estado van en el texto accesible y en el tooltip
+  $('powerIcon').innerHTML = icon(POWER_ICON[h.id] || 'stars');
   $('powerName').textContent = h.power;
   $('powerNote').textContent = status.reason;
+  button.classList.toggle('is-ready', !button.disabled);
+  button.title = status.reason;
   button.setAttribute('aria-label', `${h.power}. ${status.reason}`);
 }
 /** Repite el tablero desde cero después de una derrota. */

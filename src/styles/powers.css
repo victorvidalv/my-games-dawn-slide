@@ -6,13 +6,16 @@
   [hidden]#liaReserveLabel {
     display: none !important;
   }
-  #bPower {
+  /* Poder: botón cuadrado de solo ícono con el color del héroe (el nombre y el estado, en el tooltip y el lector) */
+  .controls #bPower {
     --power: #a5c8ed;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-width: 0;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    min-width: 52px;
+    padding: 0;
+    aspect-ratio: 1;
     border: 1px solid #a5c8ed66;
     background: #203849;
     box-shadow: inset 0 1px 0 #e7dcc322;
@@ -33,12 +36,6 @@
       0 0 26px #f29f4b,
       inset 0 0 26px #f29f4baa;
   }
-  #bPower > span {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-  }
   #bPower b {
     font-size: 12px;
     color: #fff5e3;
@@ -51,8 +48,19 @@
     color: #d8e6f5;
   }
   #bPower .ic {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
+  }
+  #bPower.is-ready {
+    border-color: var(--power);
+    box-shadow:
+      inset 0 1px 0 #e7dcc322,
+      0 0 0 1px color-mix(in srgb, var(--power) 40%, transparent),
+      0 0 14px color-mix(in srgb, var(--power) 45%, transparent);
+  }
+  #bPower:disabled .ic {
+    opacity: 0.45;
+    filter: grayscale(0.6);
   }
   .lia-reserve {
     position: absolute;
@@ -192,19 +200,13 @@
     }
   }
   @media (max-width: 360px) {
-    #bPower {
-      padding: 7px 5px;
-      gap: 4px;
-    }
-    #bPower b {
-      font-size: 11px;
-    }
-    #bPower small {
-      font-size: 8px;
+    .controls #bPower {
+      width: 46px;
+      min-width: 46px;
     }
     #bPower .ic {
-      width: 21px;
-      height: 21px;
+      width: 24px;
+      height: 24px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

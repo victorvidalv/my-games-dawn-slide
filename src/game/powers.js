@@ -16,15 +16,15 @@ export const destinyCount = (left, share = DESTINY_SHARE) =>
   left > JUTH_MIN_REMAINING ? Math.min(left - 1, Math.max(1, Math.round(left * share))) : 0;
 /**
  * Parte de los tableros en los que el poder de cada héroe está listo (repartidos de forma pareja; el primer tablero siempre,
- * y nunca dos descansos seguidos). Cada héroe tiene su camino: Juth guía en Normal (nunca descansa), Jean domina Difícil y
- * Lía, con su reserva, Experto. `extra` = parte extra de la carta Carga.
+ * y nunca dos descansos seguidos). `extra` = parte extra de la carta Carga (con ella nunca descansa).
+ * La Llamarada de Lía no descansa: es una apuesta con riesgo y su bono ya está medido para no pasar el techo de los demás.
  */
 export const POWER_READY_SHARE = {
   jean: { 1: 0.9, 50: 0.8, 75: 0.7 },
   van: { 1: 1, 50: 0.75, 75: 0.75 },
 };
 export const powerReady = (level = 1, start = 1, hero = 'jean', extra = 0) => {
-  if (hero === 'lia') return true; // la Llamarada es una apuesta con riesgo: no necesita descansar
+  if (hero === 'lia') return true;
   const k = Math.min(1, byPath(POWER_READY_SHARE[hero] || POWER_READY_SHARE.jean, start) + extra);
   return level <= 1 || Math.floor(level * k + 1e-9) > Math.floor((level - 1) * k + 1e-9);
 };
@@ -83,9 +83,9 @@ function powerUsed(run, G) {
   );
 }
 
-/** Llamarada pura de Lía: solo al inicio del tablero (0 mov.), apuesta todo el margen (límite = mínimo perfecto, sin pistas) por ×2 puntaje base. */
+/** Llamarada pura de Lía: solo al inicio del tablero (0 mov.), apuesta todo el margen (límite = mínimo perfecto, sin pistas) por más puntaje. */
 function flameState(run, G) {
-  if (flameOn(run, G)) return { ok: false, reason: 'Llamarada activa · perfecto obligatorio (×2)' };
+  if (flameOn(run, G)) return { ok: false, reason: 'Llamarada activa · perfecto obligatorio' };
   if (run.flameFailedLevel === G.n) return { ok: false, reason: 'Apuesta perdida en este tablero' };
   if (G.moves > 0) return { ok: false, reason: 'Solo al inicio del tablero (0 mov.)' };
   const grace = fateTotals(run).liaSlack || 0;
@@ -95,8 +95,8 @@ function flameState(run, G) {
     targetLimit,
     grace,
     reason: grace
-      ? '×2 puntaje base · límite mínimo +1 (Eco) · sin pistas'
-      : '×2 puntaje base · perfecto obligatorio · sin pistas',
+      ? 'Más puntaje · límite mínimo +1 (Eco) · sin pistas'
+      : 'Más puntaje · perfecto obligatorio · sin pistas',
   };
 }
 

@@ -135,10 +135,10 @@ describe('Lía: Llamarada pura (poder activo)', () => {
   const lia = (extra = {}) => ({ hero: 'lia', mode: 'c', start: 1, hints: 4, score: 0, fate: [], ...extra });
   const board = (extra = {}) => ({ n: 8, opt: 10, moves: 0, limit: 20, bought: 0, pos: [0], hist: [], ...extra });
 
-  it('al inicio del tablero (0 mov.) está lista para apostar todo el margen por ×2', () => {
+  it('al inicio del tablero (0 mov.) está lista para apostar todo el margen por más puntaje', () => {
     const state = powerState(lia(), board());
     expect(state).toMatchObject({ ok: true, targetLimit: 10, grace: 0 });
-    expect(state.reason).toContain('×2');
+    expect(state.reason).toContain('Más puntaje');
   });
 
   it('fija el límite exactamente en el mínimo perfecto y se enciende solo en ese tablero', () => {

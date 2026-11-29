@@ -49,17 +49,17 @@ describe('interfaz: aventura', () => {
     expect(app.$('heroMods').hidden).toBe(true);
     app.$('heroCancel').click();
 
-    // Al completar Normal (victoria en nivel 21): aparece el selector con Difícil abierto y Experto bloqueado
+    // Al completar Normal (victoria en nivel 21): aparece el selector, minimalista, solo con lo desbloqueado (Experto no se muestra)
     app = await bootApp({ save: { stats: { paths: [1] } } });
     app.$('tabAdv').click();
     await until(() => shown(app, 'heroSelect'));
     expect(app.$('heroMods').hidden).toBe(false);
     const modBtns = () => [...app.$('heroMods').querySelectorAll('.hero-mod')];
-    expect(modBtns().map((el) => el.classList.contains('locked'))).toEqual([false, false, true]);
-    expect(app.$('heroMods').textContent).toContain('Completa Difícil (21 niveles) para desbloquear');
-    // Tocar un modificador bloqueado no lo selecciona
-    modBtns()[2].click();
+    const starts = () => modBtns().map((el) => Number(el.dataset.start));
+    expect(starts()).toEqual([1, 50]);
     expect(modBtns()[0].classList.contains('selected')).toBe(true);
+    modBtns()[1].click();
+    expect(modBtns()[1].classList.contains('selected')).toBe(true);
     app.$('heroCancel').click();
 
     // Al completar Difícil: Experto también se desbloquea
@@ -67,7 +67,7 @@ describe('interfaz: aventura', () => {
     app.$('tabAdv').click();
     await until(() => shown(app, 'heroSelect'));
     expect(app.$('heroMods').hidden).toBe(false);
-    expect(modBtns().map((el) => el.classList.contains('locked'))).toEqual([false, false, false]);
+    expect(starts()).toEqual([1, 50, 75]);
   });
 
   it('lo que ya se jugó no se vuelve a cerrar: un guardado con récord en Difícil conserva su acceso', async () => {
@@ -75,15 +75,14 @@ describe('interfaz: aventura', () => {
     let app = await bootApp({ save: { paths: { c1: { level: 5, score: 100 }, c50: { level: 9, score: 0 } } } });
     app.$('tabAdv').click();
     await until(() => shown(app, 'heroSelect'));
-    const locks = () =>
-      [...app.$('heroMods').querySelectorAll('.hero-mod')].map((el) => el.classList.contains('locked'));
-    expect(locks()).toEqual([false, false, true]);
+    const starts = () => [...app.$('heroMods').querySelectorAll('.hero-mod')].map((el) => Number(el.dataset.start));
+    expect(starts()).toEqual([1, 50]);
     app.$('heroCancel').click();
     // Con récord en Experto, Difícil y Experto están abiertos aunque no haya victorias anotadas
     app = await bootApp({ save: { paths: { c75: { level: 3, score: 0 } } } });
     app.$('tabAdv').click();
     await until(() => shown(app, 'heroSelect'));
-    expect(locks()).toEqual([false, false, false]);
+    expect(starts()).toEqual([1, 50, 75]);
   });
 
   it('al cerrar la ciudad muestra al héroe de la partida y reparte 3 cartas del destino; elegir una la aplica una vez', async () => {
@@ -208,7 +207,7 @@ describe('interfaz: aventura', () => {
     expect(shown(app, 'menu')).toBe(true);
   });
 
-  it('al perder muestra «Es el final», nivel, puntos con rango, distancia al récord y «Jugar de nuevo» o «Menú»', async () => {
+  it('al perder muestra «Es el final» con los puntos y «Entendido» (nivel, rango y récord en «Más detalles»)', async () => {
     const app = await bootApp({
       save: {
         paths: { c50: { score: 8000, level: 12, runs: 2 } },
@@ -236,37 +235,12 @@ describe('interfaz: aventura', () => {
     expect(app.$('overTitle').textContent).toBe('Es el final');
     expect(app.$('overGrade').textContent).toBe('C');
     expect(app.$('overLvl').textContent).toBe('10/21');
-    expect(app.$('overNear').textContent).toContain('1.500');
+    expect(app.$('overGap').textContent).toContain('1.500'); // la distancia al récord va en «Más detalles»
+    expect(app.$('overMore').open).toBe(false);
+    expect(app.$('bToMenu').textContent).toBe('Entendido');
     app.$('bToMenu').click();
     expect(shown(app, 'over')).toBe(false);
     expect(shown(app, 'menu')).toBe(true);
-  });
-
-  it('«Jugar de nuevo» tras perder abre la elección de héroe del mismo camino', async () => {
-    const app = await bootApp({
-      save: {
-        run: {
-          level: 10,
-          seed: 77,
-          start: 50,
-          mode: 'c',
-          hero: 'jean',
-          score: 6500,
-          hints: 2,
-          adj: 0,
-          streak: 0,
-          fate: [],
-        },
-        tips: { tut_wall: true, tut_heavy: true, tut_gate: true, tut_ice: true },
-      },
-    });
-    app.$('bContinue').click();
-    await untilPlayable(app, 10);
-    app.session.fail('limit');
-    await until(() => shown(app, 'over'));
-    app.$('bRetry').click();
-    expect(shown(app, 'over')).toBe(false);
-    await until(() => shown(app, 'heroSelect'));
   });
 });
 

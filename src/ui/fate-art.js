@@ -219,6 +219,116 @@ const ART = {
     `<circle cx="32" cy="26" r="18" fill="${b}"/><path d="M32 14v12l8 5" fill="none" stroke-width="3"/>
     <path d="M10 50c4-6 10-6 14-2s4 8 8 8 6-4 10-4 8 4 12 2" fill="none" stroke="${a}" stroke-width="5"/>
     <path d="M44 6l6 6M50 6l-6 6" stroke="${INK}" stroke-width="2.4"/>`,
+
+  /* ───── Ampliación a 60 ───── */
+  /** Sol naciente sobre el horizonte: el alba (primer tablero del tramo). */
+  alba: (a, b) =>
+    `<path d="M4 44h56" stroke-width="3"/><path d="M14 44a18 18 0 0 1 36 0z" fill="${a}"/>
+    ${[-60, -30, 0, 30, 60].map((r) => `<path d="M32 18v-10" stroke="${b}" stroke-width="3" transform="rotate(${r} 32 44)"/>`).join('')}
+    <path d="M8 52h48M16 58h32" stroke="${b}" stroke-width="2"/>`,
+  /** Sol en lo alto con sombra corta: el cénit (tablero central). */
+  cenit: (a, b) =>
+    `<circle cx="32" cy="22" r="12" fill="${a}"/><circle cx="32" cy="22" r="6" fill="${b}"/>
+    ${[0, 45, 90, 135, 180, 225, 270, 315].map((r) => `<path d="M32 4v4" stroke="${a}" stroke-width="3" transform="rotate(${r} 32 22)"/>`).join('')}
+    <path d="M10 54h44" stroke-width="3"/><ellipse cx="32" cy="54" rx="6" ry="2" fill="${INK}" stroke="none"/>`,
+  /** Sol que se hunde entre montañas: el ocaso (último tablero). */
+  ocaso: (a, b) =>
+    `<path d="M14 40a18 18 0 0 1 36 0z" fill="${a}"/><path d="M2 52l14-14 10 8 10-12 12 10 14-6v14H2z" fill="${b}"/>
+    <path d="M2 52l14-14 10 8 10-12 12 10 14-6" fill="none" stroke-width="2.4"/><path d="M6 58h52" stroke-width="2"/>`,
+  /** Reloj de bolsillo dorado con gemas: los turnos que sobran valen oro. */
+  'reloj-oro': (a, b) =>
+    `<path d="M28 6h8v6h-8z" fill="${GOLD}"/><circle cx="32" cy="36" r="22" fill="${a}"/><circle cx="32" cy="36" r="16" fill="${b}"/>
+    <path d="M32 24v12l8 6" fill="none" stroke-width="3"/><circle cx="32" cy="36" r="2.4" fill="${INK}"/>
+    <path d="M22 28l2 2M42 28l-2 2" stroke="${GOLD}" stroke-width="2"/>`,
+  /** Gema tallada con destello: los Perfectos brillan. */
+  gema: (a, b) =>
+    `<path d="M16 22l8-10h16l8 10-16 30z" fill="${a}"/><path d="M16 22h32M24 12l8 10 8-10M32 22v30" fill="none" stroke-width="2"/>
+    <path d="M20 22l12 30" stroke="${b}" stroke-width="1.6"/><path d="M50 8l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="${CREAM}"/>`,
+  /** Corona de cinco puntas con gemas: la corona (cierre). */
+  corona: (a, b) =>
+    `<path d="M8 46L4 18l14 12 14-18 14 18 14-12-4 28z" fill="${a}"/><path d="M8 46h48v8H8z" fill="${b}"/>
+    <circle cx="32" cy="34" r="4" fill="${b}"/><circle cx="18" cy="38" r="3" fill="${CREAM}"/><circle cx="46" cy="38" r="3" fill="${CREAM}"/>`,
+  /** Espada fina con el filo encendido: Perfecto o pierdes. */
+  filo: (a, b) =>
+    `<path d="M46 6l12 0 0 12-28 28-12-12z" fill="${b}"/><path d="M58 6L30 34" stroke="${a}" stroke-width="2.4"/>
+    <path d="M14 36l14 14M10 54l10-10M8 44l12 12" stroke="${IRON}" stroke-width="4"/><circle cx="8" cy="56" r="3" fill="${GOLD}"/>`,
+  /** Hoguera de leños: quemas tus pistas para ganar turnos. */
+  hoguera: (a, b) =>
+    `<path d="M10 54l44-10M10 44l44 10" stroke="#7a4a24" stroke-width="5"/>
+    <path d="M32 6c10 10 16 18 14 28-1 8-7 12-14 12s-13-4-14-12c-2-10 4-18 14-28z" fill="${a}"/>
+    <path d="M32 20c5 6 8 10 7 16-1 4-4 6-7 6s-6-2-7-6c-1-6 2-10 7-16z" fill="${b}"/>`,
+  /** Balanza con una pista en un plato y monedas en el otro: el diezmo. */
+  diezmo: (a, b) =>
+    `<path d="M32 8v42M18 56h28M8 18h48" stroke-width="3"/><path d="M8 18l-6 14h12zM56 18l-6 14h12z" fill="${a}"/>
+    <circle cx="8" cy="30" r="3" fill="${GOLD_LT}"/><path d="M50 26h12" stroke="${b}" stroke-width="3"/><circle cx="56" cy="24" r="3" fill="${b}"/>`,
+  /** Nube de niebla que tapa una lámpara: la bruma (pistas caras). */
+  bruma: (a, b) =>
+    `<path d="M26 14h12l-2 6h-8zM24 20h16v18H24z" fill="${GOLD}"/><circle cx="32" cy="29" r="4" fill="${GOLD_LT}"/>
+    <path d="M6 40c4-6 12-6 16-2 3-6 13-6 16 0 4-4 12-4 16 2 4 0 6 4 4 8H4c-2-4 0-8 2-8z" fill="${b}"/>
+    <path d="M10 54h44M16 60h32" stroke="${a}" stroke-width="2.6"/>`,
+  /** Cofre abierto rebosante: el botín. */
+  botin: (a, b) =>
+    `<path d="M8 30h48v24H8z" fill="${a}"/><path d="M8 30c0-10 10-16 24-16s24 6 24 16" fill="${b}"/>
+    <path d="M8 38h48M28 34h8v8h-8z" stroke-width="2.4"/><circle cx="20" cy="24" r="4" fill="${GOLD_LT}"/><circle cx="32" cy="20" r="4" fill="${GOLD_LT}"/><circle cx="44" cy="24" r="4" fill="${GOLD_LT}"/>`,
+  /** Bolsa atada con un gancho que la aprieta: la usura. */
+  usura: (a, b) =>
+    `<path d="M20 24c-10 8-12 18-10 24 2 8 10 10 22 10s20-2 22-10c2-6 0-16-10-24z" fill="${a}"/><path d="M22 24h20" stroke-width="3"/>
+    <path d="M32 24V12a6 6 0 1 1 6 6" fill="none" stroke="${IRON}" stroke-width="3"/><path d="M26 42h12M32 36v12" stroke="${b}" stroke-width="2.6"/>`,
+  /** Espejo de mano partido que refleja una pista: el espejo roto. */
+  'espejo-roto': (a, b) =>
+    `<ellipse cx="32" cy="24" rx="16" ry="20" fill="${b}"/><path d="M32 44v14M24 58h16" stroke="${a}" stroke-width="4"/>
+    <path d="M24 10l8 12-6 6 10 14M32 22l10-4" fill="none" stroke="${INK}" stroke-width="2"/><circle cx="38" cy="30" r="3" fill="${GOLD_LT}"/>`,
+  /** Dado con un solo punto sobre una calavera: todo o nada. */
+  'todo-o-nada': (a, b) =>
+    `<rect x="14" y="8" width="36" height="36" rx="6" fill="${b}"/><circle cx="32" cy="26" r="5" fill="${a}"/>
+    <path d="M20 50c0-4 5-6 12-6s12 2 12 6v6H20z" fill="${CREAM}"/><circle cx="27" cy="51" r="2" fill="${INK}"/><circle cx="37" cy="51" r="2" fill="${INK}"/>`,
+  /** Copo de hielo cruzado por una gota roja: sangre fría. */
+  'sangre-fria': (a, b) =>
+    `${[0, 60, 120].map((r) => `<path d="M32 6v52M26 12l6 6 6-6M26 52l6-6 6 6" fill="none" stroke="${b}" stroke-width="3" transform="rotate(${r} 32 32)"/>`).join('')}
+    <path d="M32 22c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14z" fill="${a}"/>`,
+  /** Tres llamas en fila: tres Perfectos seguidos. */
+  'racha-fuego': (a, b) =>
+    `${[14, 32, 50].map((x) => `<path d="M${x} 14c7 7 10 13 8 20-1 5-4 8-8 8s-7-3-8-8c-2-7 1-13 8-20z" fill="${a}"/><path d="M${x} 26c3 3 4 6 3 9-1 2-2 3-3 3s-2-1-3-3c-1-3 0-6 3-9z" fill="${b}"/>`).join('')}
+    <path d="M6 52h52" stroke-width="3"/>`,
+  /** Moneda con dos caras: doble o nada. */
+  'doble-o-nada': (a, b) =>
+    `<circle cx="24" cy="32" r="18" fill="${a}"/><circle cx="40" cy="32" r="18" fill="${b}"/><circle cx="40" cy="32" r="12" fill="none" stroke-width="2"/>
+    <path d="M36 28h6a3 3 0 0 1 0 6h-6v6M20 26l8 12M28 26l-8 12" fill="none" stroke-width="2.4"/>`,
+  /** Diana con una flecha en el centro: la precisión. */
+  precision: (a, b) =>
+    `<circle cx="28" cy="36" r="22" fill="${b}"/><circle cx="28" cy="36" r="14" fill="${a}"/><circle cx="28" cy="36" r="6" fill="${b}"/>
+    <path d="M28 36L56 8" stroke-width="3"/><path d="M50 6l8 2-2 8z" fill="${IRON}"/>`,
+  /** Tres eslabones unidos: la cadena (mantener la racha). */
+  cadena: (a, b) =>
+    `<rect x="4" y="22" width="22" height="16" rx="8" fill="none" stroke="${a}" stroke-width="5"/>
+    <rect x="21" y="26" width="22" height="16" rx="8" fill="none" stroke="${b}" stroke-width="5"/>
+    <rect x="38" y="22" width="22" height="16" rx="8" fill="none" stroke="${a}" stroke-width="5"/>`,
+  /** Labios sellados con una cinta: voto de silencio (sin pistas). */
+  'voto-silencio': (a, b) =>
+    `<path d="M8 32c8-10 16-10 24-4 8-6 16-6 24 4-8 12-40 12-48 0z" fill="${a}"/><path d="M8 32h48" stroke-width="2"/>
+    <path d="M14 20l36 24M14 44l36-24" stroke="${b}" stroke-width="5"/>`,
+  /** Equilibrista sin red bajo la cuerda: sin usar tu poder. */
+  'sin-red': (a, b) =>
+    `<path d="M2 24c20 4 40 4 60 0" fill="none" stroke-width="2.4"/><circle cx="32" cy="8" r="4" fill="${b}"/>
+    <path d="M32 12v10M24 16l8 2 8-2" fill="none" stroke-width="2.6"/>
+    <path d="M10 46h44M10 54h44M18 42v16M32 42v16M46 42v16" stroke="${a}" stroke-width="2" stroke-dasharray="3 3"/>`,
+  /** Reloj de arena lleno con un borde dorado: margen de oro (turnos de sobra). */
+  'margen-oro': (a, b) =>
+    `<path d="M14 6h36M14 58h36" stroke="${GOLD}" stroke-width="4"/><path d="M18 8h28c0 12-10 16-14 24 4 8 14 12 14 24H18c0-12 10-16 14-24-4-8-14-12-14-24z" fill="${b}"/>
+    <path d="M22 50h20l-10-12z" fill="${a}"/><path d="M24 14h16l-8 10z" fill="${a}"/>`,
+  /** Balanza con dos platos a la par: la balanza. */
+  balanza: (a, b) =>
+    `<path d="M32 10v40M20 54h24M10 20h44" stroke-width="3"/><circle cx="32" cy="10" r="4" fill="${GOLD}"/>
+    <path d="M4 34h16l-8-14zM44 34h16l-8-14z" fill="${a}"/><path d="M4 34c0 4 4 6 8 6s8-2 8-6M44 34c0 4 4 6 8 6s8-2 8-6" fill="${b}"/>`,
+  /** Mano con el meñique alzado y una estrella: la promesa (hasta el final). */
+  promesa: (a, b) =>
+    `<path d="M18 58V34l-6-8 4-4 8 8V10a3 3 0 0 1 6 0v18h2V14a3 3 0 0 1 6 0v14h2V18a3 3 0 0 1 6 0v22c0 10-6 18-16 18z" fill="${b}"/>
+    <path d="M50 6l2.4 5 5.6.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.6-.8z" fill="${a}"/>`,
+  /** Brasas bajo un pie descalzo: la prueba de fuego (tablero más corto). */
+  'prueba-fuego': (a, b) =>
+    `<path d="M6 50c6-8 10-12 14-4 2-8 8-12 12-2 4-10 10-8 12 0 4-6 10-4 14 6v8H6z" fill="${a}"/>
+    <path d="M14 52c2-4 4-6 6-2M30 52c2-4 4-6 6-2M46 52c2-4 4-6 6-2" fill="none" stroke="${b}" stroke-width="2.4"/>
+    <path d="M26 6c6 0 10 6 10 14s-2 14-8 16c-4 1-8-2-8-8 0-10 2-22 6-22z" fill="${CREAM}"/>`,
 };
 
 /** SVG de la carta (sin marco): su emblema propio con sus colores. */

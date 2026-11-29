@@ -572,6 +572,10 @@ export const EN_UI = {
   'Rango S+: ¡puntaje casi perfecto!': 'Rank S+: a near-perfect score!',
   'Máximo con tu héroe y tu reliquia: {n} pts (mejores cartas, con todo perfecto).':
     'Maximum with your hero and relic: {n} pts (best cards, everything perfect).',
+  'Más detalles': 'More details',
+  'DEL MÁXIMO TEÓRICO': 'OF THE THEORETICAL MAX',
+  'Tu puntaje': 'Your score',
+  'Máximo teórico': 'Theoretical max',
   'DEL MÁXIMO POSIBLE': 'OF THE MAXIMUM',
   '{p} % del máximo': '{p} % of the maximum',
   'Te retiraste': 'You retired',
@@ -739,4 +743,121 @@ export const EN_UI = {
     'Tap the <b>Power</b> button (below) to rewind several moves at once and recover those turns without spending hints. Usable <b>once per board</b> after making a move.',
   'Pulsa el botón <b>Poder</b> (abajo) para que Juth ejecute automáticamente varios pasos óptimos hacia la salida (si faltan 3 o más). Puedes usarlo <b>una vez por tablero</b>.':
     'Tap the <b>Power</b> button (below) so Juth automatically plays several optimal steps toward the exit (when 3 or more remain). Usable <b>once per board</b>.',
+  /* cartas del destino: plantillas con los valores de cada tramo, Desafíos */
+  '{n} turno': '{n} turn',
+  '{n} turnos': '{n} turns',
+  Alba: 'Dawn',
+  Cénit: 'Zenith',
+  Ocaso: 'Dusk',
+  'Reloj de oro': 'Golden clock',
+  Gema: 'Gem',
+  Filo: 'Edge',
+  Hoguera: 'Bonfire',
+  Diezmo: 'Tithe',
+  Bruma: 'Mist',
+  Usura: 'Usury',
+  'Espejo roto': 'Broken mirror',
+  'Todo o nada': 'All or nothing',
+  'Sangre fría': 'Cold blood',
+  'Racha de fuego': 'Fire streak',
+  'Doble o nada': 'Double or nothing',
+  Precisión: 'Precision',
+  Cadena: 'Chain',
+  'Voto de silencio': 'Vow of silence',
+  'Sin red': 'No net',
+  'Margen de oro': 'Golden margin',
+  Balanza: 'Scales',
+  Promesa: 'Promise',
+  'Prueba de fuego': 'Trial by fire',
+  '+{noHintPoints} % de puntos si no usas pistas en el tablero':
+    '+{noHintPoints}% points if you use no hints on the board',
+  '+{points} % de puntos en cada tablero': '+{points}% points on every board',
+  '+{pointsPerCard} % de puntos por cada carta que tengas': '+{pointsPerCard}% points per fate card you hold',
+  'Bono de Perfecto sube de +20 % a +{perfect} %': 'Perfect bonus rises from +20% to +{perfect}%',
+  'La racha llega hasta ×{streakCap} (antes ×1,5)': 'Max streak rises to ×{streakCap} (was ×1.5)',
+  '+{longBoard} % de puntos del nivel 12 al 21': '+{longBoard}% points from level 12 to 21',
+  '+{cursePoints} % de puntos y +{curseTurns} en tableros con maleficio':
+    '+{cursePoints}% points and +{curseTurns} on cursed boards',
+  '+{turns} extra en cada tablero': '+{turns} on every board',
+  '+{heavyIce} extra si hay pieza pesada o hielo': '+{heavyIce} on heavy or ice boards',
+  'Tu poder nunca descansa y +{powerTurns} en cada tablero (Lía: además +{liaEmber} % de puntos en Perfectos)':
+    'Your power never rests and +{powerTurns} on every board (Lía: also +{liaEmber}% points on Perfect boards)',
+  '+{pickHints} al elegirla': '+{pickHints} when picked',
+  '+{pickHints} ahora y +{cityHints} al cerrar cada tramo': '+{pickHints} now and +{cityHints} when clearing each leg',
+  'Al cerrar cada tramo, +{cityBases} % de los puntos base de un tablero (incluye el 21)':
+    'At each leg end, +{cityBases}% of one board’s base points (incl. 21)',
+  '+{pactPoints} % de puntos por cada Pacto que lleves': '+{pactPoints}% points for each Pact you hold',
+  '+{hintPoints} % de puntos por cada pista guardada (máx. +{hintCap} %)':
+    '+{hintPoints}% points per saved hint (max +{hintCap}%)',
+  '+{points} % de puntos y +{cityHints} al cerrar cada tramo (con Temerario, +{noHintTurns} en cada tablero en vez de las pistas)':
+    '+{points}% points and +{cityHints} at each leg end (with Daredevil, +{noHintTurns} per board instead of the hints)',
+  '+{points} % de puntos': '+{points}% points',
+  '+{points} % de puntos el resto de la partida': '+{points}% points for the rest of the run',
+  '+{finalPoints} % de puntos en los 3 últimos tableros (19–21)': '+{finalPoints}% points on the last 3 boards (19–21)',
+  '+1 turno por cada 2 de racha al empezar el tablero (máx. +3)':
+    '+1 turn for every 2 streak when a board starts (max +3)',
+  '+{perfectHints} por cada Perfecto del nivel 12 al 21': '+{perfectHints} for each Perfect from level 12 to 21',
+  '+{purePoints} % de puntos en tableros sin pista ni poder': '+{purePoints}% points on boards with no hint or power',
+  'Desbloquea 1 revivir y +{pickHints} ahora': 'Unlocks 1 revive and +{pickHints} now',
+  '+{turns} extra en cada tablero y +{pickHints} al elegirla': '+{turns} on every board and +{pickHints} right away',
+  '+{points} % de puntos en cada tablero y +{cityHints} al cerrar cada tramo':
+    '+{points}% points on every board and +{cityHints} at each leg end',
+  '+{points} % de puntos y +{turns} extra en cada tablero': '+{points}% points and +{turns} on every board',
+  '+{dawnTurns} en el primer tablero de cada tramo (4, 7, 10…)':
+    '+{dawnTurns} on the first board of each leg (4, 7, 10…)',
+  '+{noonPoints} % de puntos en el tablero central de cada tramo (5, 8, 11…)':
+    '+{noonPoints}% points on the middle board of each leg (5, 8, 11…)',
+  '+{duskTurns} y +{duskPoints} % de puntos en el último tablero de cada tramo (6, 9, 12…)':
+    '+{duskTurns} and +{duskPoints}% points on the last board of each leg (6, 9, 12…)',
+  '+{sparePoints} % de puntos por cada turno que te sobre en el tablero (máx. +{spareCap} %)':
+    '+{sparePoints}% points for each turn left over on the board (max +{spareCap}%)',
+  '+{points} % de puntos y +{turns} en cada tablero': '+{points}% points and +{turns} on every board',
+  '+{perfectPoints} % de puntos en tableros Perfectos': '+{perfectPoints}% points on Perfect boards',
+  '+2 turnos en cada tablero por cada pista quemada (máx. +4)': '+2 turns on every board per hint burned (max +4)',
+  'Ganas ahora 3 veces los puntos base de un tablero': 'Gain 3 times a board’s base points now',
+  '+{turns} en cada tablero': '+{turns} on every board',
+  '+{winHints} cada vez que superes un tablero': '+{winHints} every time you clear a board',
+  'Perfecto en el próximo tablero: +{win} % de tus puntos': 'Perfect on the next board: +{win}% of your points',
+  'Perfecto en los 2 tableros siguientes: +{win} % de tus puntos':
+    'Perfect on the next 2 boards: +{win}% of your points',
+  'Perfecto en los 3 tableros siguientes: +{win} % de tus puntos':
+    'Perfect on the next 3 boards: +{win}% of your points',
+  'Los 2 tableros siguientes con 1 movimiento de más como mucho: +{win} % de tus puntos':
+    'Next 2 boards with at most 1 extra move: +{win}% of your points',
+  'Mantén la racha en los 3 tableros siguientes: +{win} % de tus puntos':
+    'Keep your streak for the next 3 boards: +{win}% of your points',
+  'Supera los 3 tableros siguientes sin pedir pista: +{win} % de tus puntos':
+    'Clear the next 3 boards without a hint: +{win}% of your points',
+  'Supera los 2 tableros siguientes sin usar tu poder: +{win} % de tus puntos':
+    'Clear the next 2 boards without your power: +{win}% of your points',
+  'Termina el próximo tablero con 5 o más turnos de sobra: +{win} % de tus puntos':
+    'Finish the next board with 5 or more turns to spare: +{win}% of your points',
+  'Próximo tablero con 2 movimientos de más como mucho: +{win} % de tus puntos':
+    'Next board with at most 2 extra moves: +{win}% of your points',
+  'Llega al final (nivel 21) sin pedir pistas: +{win} % de tus puntos':
+    'Reach the end (level 21) without hints: +{win}% of your points',
+  'Si superas el próximo tablero: +{win} % de tus puntos': 'If you clear the next board: +{win}% of your points',
+  '−25 % de puntos en los que no lo son': '−25% points on boards that aren’t',
+  'Quemas todas tus pistas al elegirla': 'You burn all your hints when picking it',
+  'Cada pista gasta 2': 'Each hint costs 2',
+  'Pierdes 2 % de tus puntos al cerrar cada tramo': 'Lose 2% of your points at each leg end',
+  'Si no es Perfecto, la partida termina': 'If it isn’t Perfect, the run ends',
+  'Si falla uno, la partida termina': 'If one fails, the run ends',
+  'Si falla uno, pierdes el {lose} %': 'If one fails, you lose {lose}%',
+  'Si no, pierdes el {lose} %': 'If not, you lose {lose}%',
+  'Si se rompe, pierdes el {lose} %': 'If it breaks, you lose {lose}%',
+  'Si pides una, pierdes el {lose} %': 'If you ask for one, you lose {lose}%',
+  'Si lo usas, pierdes el {lose} %': 'If you use it, you lose {lose}%',
+  'El próximo tablero tiene 4 turnos menos': 'The next board has 4 fewer turns',
+  'En juego': 'In play',
+  '¡Cumplido!': 'Done!',
+  Fallado: 'Failed',
+  'El reto te venció': 'The challenge beat you',
+  '{name}: desafío perdido': '{name}: challenge lost',
+  '{name}: ¡cumplido! {pts}': '{name}: done! {pts}',
+  '{name}: fallado {pts}': '{name}: failed {pts}',
+  'Quemas {n} pistas: +{t} turnos por tablero': 'You burn {n} hints: +{t} turns per board',
+  'Quemas 1 pista: +{t} turnos por tablero': 'You burn 1 hint: +{t} turns per board',
+  '−10 % de puntos en cada tablero': '−10% points on every board',
+  turno: 'turn',
 };

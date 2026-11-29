@@ -8,7 +8,18 @@ import { fmtNum, reducedMotion } from './dom-utils.js';
 import { Music } from '../audio/music.js';
 import { sfx } from '../audio/sound.js';
 import { $ } from '../dom.js';
-import { FATE_CARDS, FATE_PICKS, STREAK_TURNS_EVERY, fateMuted, fateSummary, usesFate } from '../game/fate.js';
+import {
+  FATE_CARDS,
+  FATE_PICKS,
+  STREAK_TURNS_EVERY,
+  TRAMO_SCALE,
+  fateCityOf,
+  fateMuted,
+  fateSummary,
+  fateText,
+  usesFate,
+  vowState,
+} from '../game/fate.js';
 import { openModal } from './modal.js';
 import { S, holdBusy } from '../state.js';
 import { fateArt } from './fate-art.js';
@@ -18,23 +29,25 @@ import { wipeIn, wipeOut } from './transitions.js';
 import { mountOutfitFx } from './outfit-fx.js';
 
 const pct = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmtNum(Math.round(Math.abs(x) * 100))} %`;
-const KIND_NAME = { blessing: 'Bendición', pact: 'Pacto' };
+const KIND_NAME = { blessing: 'Bendición', pact: 'Pacto', challenge: 'Desafío' };
 
-/** Número de la carta en el mazo (1..35): se imprime en la esquina, como en una baraja. */
+/** Número de la carta en el mazo (1..60): se imprime en la esquina, como en una baraja. */
 const numberOf = (card) => FATE_CARDS.indexOf(card) + 1;
 
 /** Una carta completa (marco, emblema, nombre, efecto y costo). `muted`: un Pacto tuyo la deja sin efecto. */
-export function fateCardHtml(card, { muted = false, tag = 'span', attrs = '', index = 0 } = {}) {
+export function fateCardHtml(card, { muted = false, tag = 'span', attrs = '', index = 0, city = 1 } = {}) {
   const [a, b] = card.hue;
+  const { gain, cost } = fateText(card, city); // con los valores de su tramo
+  const scale = card.kind === 'challenge' ? 1 : (TRAMO_SCALE[city] ?? 1); // la apuesta ya va en el texto
   return `<${tag} class="fate-card is-${card.kind}${muted ? ' is-muted' : ''}" data-card="${card.id}" style="--fa:${a};--fb:${b};--i:${index}" ${attrs}>
     <span class="fate-face">
       <span class="fate-corner" aria-hidden="true">${numberOf(card)}</span>
-      <span class="fate-kind">${KIND_NAME[card.kind]}</span>
+      <span class="fate-kind">${KIND_NAME[card.kind]}${scale > 1 ? ` <i class="fate-scale">×${fmtNum(scale)}</i>` : ''}</span>
       <span class="fate-emblem">${fateArt(card)}</span>
       <span class="fate-body">
         <b class="fate-name">${card.name}</b>
-        <span class="fate-gain">${card.gain}</span>
-        ${card.cost ? `<span class="fate-cost">${card.cost}</span>` : ''}
+        <span class="fate-gain">${gain}</span>
+        ${cost ? `<span class="fate-cost">${cost}</span>` : ''}
         ${muted ? '<span class="fate-muted-note">Sin efecto por tu Pacto</span>' : ''}
       </span>
     </span>
@@ -42,10 +55,13 @@ export function fateCardHtml(card, { muted = false, tag = 'span', attrs = '', in
 }
 
 /** Versión compacta de una carta ya elegida: emblema, nombre y efecto (y costo si es Pacto). */
-export function fateMiniHtml(card, muted = false) {
+const VOW_NOTE = { live: 'En juego', won: '¡Cumplido!', lost: 'Fallado' };
+export function fateMiniHtml(card, muted = false, city = 1, vow = '') {
+  const { gain, cost } = fateText(card, city);
+  const note = vow ? `<i class="fate-mini-vow is-${vow}">${VOW_NOTE[vow]}</i>` : '';
   return `<li class="fate-mini is-${card.kind}${muted ? ' is-muted' : ''}" style="--fa:${card.hue[0]};--fb:${card.hue[1]}">
     <span class="fate-mini-art">${fateArt(card)}</span>
-    <span class="fate-mini-copy"><b>${card.name}</b><small>${card.gain}</small>${card.cost ? `<em>${card.cost}</em>` : ''}${muted ? '<i class="fate-mini-muted">Sin efecto por tu Pacto</i>' : ''}</span>
+    <span class="fate-mini-copy"><b>${card.name}</b><small>${gain}</small>${cost ? `<em>${cost}</em>` : ''}${muted ? '<i class="fate-mini-muted">Sin efecto por tu Pacto</i>' : ''}${note}</span>
   </li>`;
 }
 
@@ -63,7 +79,9 @@ function fillOwned(run) {
     .join('');
   $('fateOwnedTitle').textContent = `Tus cartas · ${summary.cards.length}`;
   $('fateOwnedTotals').innerHTML = totalsHtml(summary);
-  $('fateOwnedList').innerHTML = summary.cards.map((c) => fateMiniHtml(c, fateMuted(run, c.id))).join('');
+  $('fateOwnedList').innerHTML = summary.cards
+    .map((c) => fateMiniHtml(c, fateMuted(run, c.id), fateCityOf(run, c.id), vowState(run, c.id)))
+    .join('');
 }
 
 /* ---------- HUD ---------- */
@@ -115,7 +133,9 @@ export function openFatePanel() {
   const summary = fateSummary(run, S.G);
   $('fatePanelTitle').textContent = `Tu destino · ${summary.cards.length} de ${FATE_PICKS}`;
   $('fateTotals').innerHTML = totalsHtml(summary);
-  $('fateHand').innerHTML = summary.cards.map((c) => fateMiniHtml(c, fateMuted(run, c.id))).join('');
+  $('fateHand').innerHTML = summary.cards
+    .map((c) => fateMiniHtml(c, fateMuted(run, c.id), fateCityOf(run, c.id), vowState(run, c.id)))
+    .join('');
   $('fateEmpty').hidden = summary.cards.length > 0;
   const close = openModal($('fatePanel'), {
     focus: $('fatePanelClose'),
@@ -141,8 +161,20 @@ function fillStage(hero) {
 function rewardsText(rewards) {
   const parts = [];
   if (rewards?.hints) parts.push(rewards.hints > 1 ? `+${rewards.hints} pistas` : '+1 pista');
-  if (rewards?.score) parts.push(`+${fmtNum(rewards.score)} pts`);
+  if (rewards?.score) parts.push(`${rewards.score > 0 ? '+' : '−'}${fmtNum(Math.abs(rewards.score))} pts`); // Usura resta
   return parts.length ? `Tus cartas te dan: ${parts.join(' · ')}` : '';
+}
+
+/** Lo inmediato de la carta recién elegida (Hoguera, Botín, Ofrenda, Diezmo…). */
+function pickText(out) {
+  if (!out) return '';
+  const parts = [];
+  if (out.burned === 1) parts.push(`Quemas 1 pista: +${out.burnTurns} turnos por tablero`);
+  else if (out.burned !== undefined) parts.push(`Quemas ${out.burned} pistas: +${out.burnTurns} turnos por tablero`);
+  else if (out.hints)
+    parts.push(`${out.hints > 0 ? '+' : '−'}${Math.abs(out.hints)} ${Math.abs(out.hints) === 1 ? 'pista' : 'pistas'}`);
+  if (out.score) parts.push(`${out.score > 0 ? '+' : '−'}${fmtNum(Math.abs(out.score))} pts`);
+  return parts.join(' · ');
 }
 
 /** Chispas con los colores de la carta elegida. */
@@ -156,7 +188,17 @@ function sparkle(el, card) {
  * Diálogo de cartas: `cards` son las 3 de la oferta. `onChoose(id)` aplica la elección y la guarda (se llama una vez);
  * la promesa se resuelve cuando termina la animación de salida. `isActive()` evita aplicarla si la partida cambió.
  */
-export function showFateDialog({ run, hero, cards, canReroll = false, rewards, onReroll, onChoose, isActive }) {
+export function showFateDialog({
+  run,
+  hero,
+  city = 1,
+  cards,
+  canReroll = false,
+  rewards,
+  onReroll,
+  onChoose,
+  isActive,
+}) {
   return new Promise((resolve) => {
     const modal = $('travel'),
       box = $('fateOffer'),
@@ -180,9 +222,14 @@ export function showFateDialog({ run, hero, cards, canReroll = false, rewards, o
         b.disabled = true;
         b.classList.add(b === button ? 'picked' : 'unpicked');
       });
-      onChoose(card.id);
+      const picked = pickText(onChoose(card.id));
+      if (picked) {
+        // lo inmediato de la carta (Moneda, Hoguera, Botín…): se lee antes de cerrar
+        $('fateRewards').textContent = picked;
+        $('fateRewards').hidden = false;
+      }
       modal.removeEventListener('keydown', key);
-      (card.kind === 'pact' ? sfx.fatePact : sfx.fatePick)();
+      (card.kind === 'blessing' ? sfx.fatePick : sfx.fatePact)();
       sparkle(button, card);
       setTimeout(
         async () => {
@@ -192,7 +239,7 @@ export function showFateDialog({ run, hero, cards, canReroll = false, rewards, o
           wipeOut();
           resolve();
         },
-        reducedMotion() ? 0 : 1100,
+        reducedMotion() ? 0 : picked ? 2200 : 1100,
       );
     };
     const renderCards = (list) => {
@@ -203,7 +250,8 @@ export function showFateDialog({ run, hero, cards, canReroll = false, rewards, o
             tag: 'button',
             muted: fateMuted(run, card.id),
             index: i,
-            attrs: `type="button" aria-label="${card.name}. ${card.gain}.${card.cost ? ` Costo: ${card.cost}.` : ''}"`,
+            city,
+            attrs: `type="button" aria-label="${card.name}. ${fateText(card, city).gain}.${card.cost ? ` Costo: ${fateText(card, city).cost}.` : ''}"`,
           }),
         )
         .join('');

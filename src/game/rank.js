@@ -7,28 +7,21 @@
 import { MAX_LEVEL, pathKey, startHintsFor } from '../engine/difficulty.js';
 import { minFor } from '../engine/calibration.js';
 import { baseScore } from '../engine/scoring.js';
-import { FATE_CARDS, FATE_EVERY, fateCityRewards, fatePerfectHints, pickFate } from './fate.js';
+import { FATE_CARDS, FATE_EVERY, fateCityRewards, fatePerfectHints, pickFate, settleVows } from './fate.js';
 import { perfectAdj, runGain } from './run-points.js';
 import { newAdventureRun } from './run-logic.js';
 import { MAX_SCORE } from './rank-max.js';
 
 /**
- * Tramos del rango: porcentaje mínimo del máximo de cada dificultad para cada letra. Calibrados con
- * `node scripts/rank-balance.mjs` (miles de partidas simuladas de jugadores casuales, medios, buenos y expertos con
- * héroes y cartas distintos). Un mismo porcentaje cuesta más en Experto, así que sus tramos son algo más bajos.
- * El máximo (100 %) es una partida perfecta con el mejor héroe y la dificultad adaptativa de quien no falla (cada héroe se mide contra el suyo, ver `maxScoreFor`). En una población mixta (con un 12 % de jugadores perfectos): B ≈32 % de las partidas, A ≈6 %,
- * S ≈2 % y S+ ≈1 %. Un jugador perfecto que elige cartas pensando en el puntaje llega a S+ en ≈10 % de sus partidas con
- * Jean o Juth y ≈20 % con Lía (con cualquier héroe): hace falta no fallar y que las cartas acompañen.
+ * Tramos del rango: porcentaje mínimo del MÁXIMO TEÓRICO de tu partida (tu héroe en tu modificador, ver `maxScoreFor`)
+ * para cada letra. Calibrados con `node scripts/rank-balance.mjs` (miles de partidas simuladas de jugadores medios, buenos,
+ * expertos y perfectos con los tres héroes). La letra mide qué tan bien jugaste el modificador elegido; el récord (puntos)
+ * es uno solo y crece con Difícil (×1,3) y Experto (×1,7).
  */
-/**
- * Tramos del rango unificado (cuenta única de Aventura contra el techo global de Experto).
- * Estándar llega naturalmente a C/B/A; Difícil abre A/S; Experto permite alcanzar S y S+.
- */
-const UNIFIED_RANK_MINS = { 'S+': 75, S: 55, A: 35, B: 18 };
 export const RANK_MINS = {
-  1: UNIFIED_RANK_MINS,
-  50: UNIFIED_RANK_MINS,
-  75: UNIFIED_RANK_MINS,
+  1: { 'S+': 72, S: 64, A: 54, B: 42 },
+  50: { 'S+': 72, S: 64, A: 53, B: 40 },
+  75: { 'S+': 71, S: 63, A: 52, B: 36 },
 };
 const GRADES = [
   { grade: 'S+', cls: 'splus' },
@@ -71,11 +64,11 @@ export function rankScale(start = 1, hero) {
 }
 
 /**
- * Máximo de puntos de la cuenta única de Aventura (techo de Experto con partida perfecta).
- * Con `hero` usa el techo de ese héroe en Experto (`byHero`), así un jugador perfecto en Experto puede llegar a S+ con cualquiera.
+ * Máximo teórico de puntos de una partida: el de su héroe (con su bendición y sus mejores Bendiciones y Pactos, todo Perfecto)
+ * en su modificador. No cuenta los Desafíos: ganar apuestas permite llegar a él o pasarlo (el porcentaje topa en 100 %). Sin héroe conocido, el del mejor héroe de ese modificador. Los máximos de los tres héroes quedan a ±5 %.
  */
-export const maxScoreFor = (_start = 75, hero) => {
-  const entry = MAX_SCORE[75];
+export const maxScoreFor = (start = 1, hero) => {
+  const entry = MAX_SCORE[pathKey(start)];
   return entry.byHero?.[hero]?.score ?? entry.score;
 };
 
@@ -109,6 +102,8 @@ export function perfectRunScore({ hero, start = 1, cards = [], adaptive = true }
     const G = { n, opt, limit: Infinity, bought: 0, pieces: [] };
     run.flameLevel = n; // quien no falla enciende la Llamarada de Lía en cada tablero
     run.score += runGain(run, opt, opt, n - 1, G).total;
+    // los Desafíos de una partida perfecta se cumplen (sin pistas, todo Perfecto, con turnos de sobra; Lía usa su Llamarada)
+    settleVows(run, n, { perfect: true, hinted: false, powered: hero === 'lia', extra: 0, spare: 99, kept: true });
     run.hints += fatePerfectHints(run, opt, opt, n);
     if (n % FATE_EVERY) continue;
     const city = n / FATE_EVERY;

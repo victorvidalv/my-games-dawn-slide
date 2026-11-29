@@ -64,14 +64,29 @@ describe('curva de dificultad de cada camino en 21 niveles (simulación)', () =>
 });
 
 describe('equilibrio de los poderes de héroe (simulación)', () => {
-  it('Jean y Juth ayudan claramente a sobrevivir en cada camino; Lía apuesta supervivencia por puntaje', () => {
+  it('Jean y Juth ayudan claramente a sobrevivir en cada camino', () => {
     for (const start of PATHS)
       for (const hero of ['jean', 'van'])
         expect(uplift(hero, start), `${hero} camino ${start}`).toBeGreaterThanOrEqual(1.2);
-    // Con alta habilidad y cartas, Lía supera a Jean en puntaje gracias a Llamarada ×2
-    const liaHigh = averageRuns({ hero: 'lia', start: 50, skill: 0.92, runs: RUNS, fate: 3 });
-    const jeanHigh = averageRuns({ hero: 'jean', start: 50, skill: 0.92, runs: RUNS, fate: 3 });
-    expect(liaHigh.score).toBeGreaterThan(jeanHigh.score);
+  });
+
+  it('los tres héroes logran puntajes parecidos (±12 % de la media) con cartas', () => {
+    // Estándar desde habilidad media; Difícil y Experto, desde quien ya completa el modificador anterior
+    const cells = [
+      [NORMAL, 0.6],
+      [NORMAL, 0.92],
+      [DIFICIL, 0.8],
+      [DIFICIL, 0.92],
+      [EXPERTO, 0.8],
+      [EXPERTO, 0.92],
+    ];
+    for (const [start, skill] of cells) {
+      const scores = HEROES.map((hero) => averageRuns({ hero, start, skill, runs: RUNS, fate: 3 }).score);
+      const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
+      scores.forEach((score, i) =>
+        expect(Math.abs(score / mean - 1), `${HEROES[i]} camino ${start} hab. ${skill}`).toBeLessThan(0.12),
+      );
+    }
   });
 
   it('los modificadores Difícil y Experto aumentan de forma importante el puntaje alcanzable', () => {
@@ -80,6 +95,10 @@ describe('equilibrio de los poderes de héroe (simulación)', () => {
     const s75 = averageRuns({ hero: 'jean', start: 75, skill: 0.8, runs: RUNS, fate: 3 }).score;
     expect(s50).toBeGreaterThan(s1 * 1.5);
     expect(s75).toBeGreaterThan(s50 * 1.2);
+    // para un jugador experto el salto es ≈1,7× y ≈2,7× (como el de los máximos teóricos)
+    const top = PATHS.map((start) => averageRuns({ hero: 'van', start, skill: 0.92, runs: RUNS, fate: 3 }).score);
+    expect(top[1] / top[0]).toBeGreaterThan(1.6);
+    expect(top[2] / top[0]).toBeGreaterThan(2.5);
   });
 
   it('Jean/Juth descansan en algunos tableros (nunca en el primero ni dos seguidos)', () => {
