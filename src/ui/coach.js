@@ -1,10 +1,8 @@
 import { sfx } from '../audio/sound.js';
 import { $ } from '../dom.js';
 import { openModal } from './modal.js';
-import { hintMove } from '../engine/solver.js';
 import { MECHANICS } from '../game/mechanics.js';
 import { hasCurse } from '../engine/calibration.js';
-import { outfitImg } from './story.js';
 import { S, heroOf, persist, store } from '../state.js';
 import { icon } from './icons.js';
 
@@ -25,33 +23,13 @@ function mechanicsPresent(G) {
   return out;
 }
 
-/** Leyenda de piezas especiales del nivel actual. */
+/** Leyenda oculta en el tablero: las explicaciones solo se ven al pulsar el botón «?». */
 function renderLegend() {
   const el = $('legend');
-  const G = S.G;
-  const chips = G
-    ? mechanicsPresent(G).map(
-        (m) => `<span class="chip chip-${m}"><i>${icon(MECHANICS[m].icon)}</i>${MECHANICS[m].chip}</span>`,
-      )
-    : [];
-  el.innerHTML = chips.join('');
-  el.hidden = !chips.length;
-  dispatchEvent(new Event('resize')); // la leyenda ocupa sitio: el tablero se reajusta para no taparla
+  if (!el) return;
+  el.innerHTML = '';
+  el.hidden = true;
 }
-
-const DEMO = {
-  drag: '<div class="mini"><div class="mp red"></div><div class="mexit">➜</div><span class="finger">👆</span></div>',
-  score:
-    '<div class="mini meter-demo"><div class="mbar"><i></i><u></u></div><div class="mlbl"><span>Mínimo 5</span><span>Límite 10</span></div></div>',
-  hero: '<div class="mini hero-demo"></div>',
-  fate: '<div class="mini fate-demo"><i></i><i></i><i></i></div>',
-  seal: `<div class="mini tools-demo"><span>${icon('seal1')}</span><b>→</b><span>${icon('seal2')}</span><b>→</b><span>${icon('seal3')}</span></div>`,
-  wall: '<div class="mini"><div class="wall demo"><i></i></div><div class="mp red bump"></div></div>',
-  gate: '<div class="mini gate-demo"><div class="plate demo"><i><span class="lock-shut">🔒</span><span class="lock-free">🔓</span></i></div><div class="mp blk slide-onto"></div><div class="mp gate-p"><span class="lock-shut">🔒</span><span class="lock-free">🔓</span></div></div>',
-  heavy: '<div class="mini heavy-demo"><div class="mp heavy-p"><b>1</b></div><span class="steps">▸ ▹ ▹</span></div>',
-  ice: '<div class="mini ice-demo"><div class="mp ice-p">❄</div><div class="wall demo"><i></i></div><span class="glide">» »</span></div>',
-  curse: '<div class="mini curse-demo"><div class="mp curse-p"></div><span class="curse-spin">➜</span></div>',
-};
 
 function tipFor(id) {
   if (MECHANICS[id]) {
@@ -140,11 +118,7 @@ function syncHelpButton() {
 
 const entryHtml = (id) => {
   const t = tipFor(id);
-  const demo =
-    t.demo === 'hero'
-      ? `<img class="hero-demo-img" src="${outfitImg(heroOf().id, 'adv')}" alt="">`
-      : DEMO[t.demo] || '';
-  return `<section class="help-item"><div class="coach-demo" aria-hidden="true">${demo}</div><h3>${t.title}</h3><p>${t.text}</p></section>`;
+  return `<section class="help-item"><h3>${t.title}</h3><p>${t.text}</p></section>`;
 };
 
 let closeHelp = null;
@@ -173,39 +147,7 @@ function markSeen(id) {
   persist();
 }
 
-const hintEl = () => $('legend').querySelector('.piece-hint');
-function dismissHint() {
-  const el = hintEl();
-  if (!el) return;
-  if (el.dataset.id) markSeen(el.dataset.id);
-  el.remove();
-  dispatchEvent(new Event('resize'));
-}
-
-/** Nota breve con dibujo la primera vez que aparece una pieza: no bloquea; se va al mover o al tocarla. */
-function showPieceHint(id) {
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.className = 'piece-hint';
-  el.dataset.id = id;
-  el.innerHTML = `<span class="coach-demo" aria-hidden="true">${DEMO[id]}</span><span><b>${icon(MECHANICS[id].icon)} ${MECHANICS[id].name}</b><br>${MECHANICS[id].brief}</span>`;
-  el.onclick = dismissHint;
-  $('legend').prepend(el);
-}
-
-/** Marca el mejor primer movimiento del primer tablero de una partida nueva (solo una vez, sin ventanas). */
-function pointAtFirstMove() {
-  const G = S.G;
-  if (!G || G.done) return;
-  const h = hintMove(G.pieces, G.pos, G.walls);
-  if (!h) return;
-  const p = G.pieces[h.i];
-  const dir = p.o === 'h' ? (h.to > h.from ? 'derecha' : 'izquierda') : h.to > h.from ? 'abajo' : 'arriba';
-  G.els[h.i].classList.add('hint');
-  $('msg').textContent = `Arrastra el bloque que brilla hacia ${dir}.`;
-}
-
-/** Se llama al empezar cada nivel. */
+/** Se llama al empezar cada nivel: sin tutoriales ni ejemplos en pantalla; solo habilita el botón «?». */
 export function startCoach() {
   const G = S.G;
   const run = S.run;
@@ -215,21 +157,12 @@ export function startCoach() {
   store.tips = store.tips || {};
   const first = !store.tips.help && !$('bHelp').disabled;
   $('bHelp').classList.toggle('help-new', first);
-  const id = mechanicsPresent(G).find((m) => !store.tips[m]);
-  if (id) {
-    showPieceHint(id);
-    const btn = $('bHelp');
-    if (!btn.disabled) btn.classList.add('help-flash'); // destella, sin hacer falta pulsarlo
-    setTimeout(() => btn.classList.remove('help-flash'), 6000);
-  }
-  if (G.n === 1 && !G.moves && !store.tips.drag) pointAtFirstMove();
 }
 
-/** Tras el primer movimiento se quita la nota de pieza nueva y se da por aprendido arrastrar. */
+/** Sin notas flotantes que descartar al mover. */
 export function coachOnMove() {
   const G = S.G;
   if (!G || G.done || S.run?.mode === 'p' || !G.moves) return;
-  dismissHint();
   markSeen('drag');
 }
 

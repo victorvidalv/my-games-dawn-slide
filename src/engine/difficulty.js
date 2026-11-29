@@ -62,6 +62,15 @@ export const WINDOW = 3;
 /** Pistas iniciales según la dificultad del camino (Normal 3 · Difícil 2 · Experto 1). */
 export const startHintsFor = (start = 1) => byPath({ 1: 3, 50: 2, 75: 1 }, start);
 
+/** Multiplicador de recompensa (puntaje) según el modificador de dificultad: Estándar ×1 · Difícil ×1,25 · Experto ×1,55. */
+export const PATH_SCORE_MULT = { 1: 1, 50: 1.25, 75: 1.55 };
+export const pathScoreMult = (start = 1) => byPath(PATH_SCORE_MULT, start);
+/** Rango [nivel 1, nivel 21] de movimientos mínimos calibrados del modificador. */
+export const pathMinRange = (start = 1) => {
+  const key = pathKey(start);
+  return [minFor(key, 1), minFor(key, MAX_LEVEL)];
+};
+
 /**
  * Factor de límite de movimientos: empieza holgado y se aprieta hasta el nivel 21, así la dificultad se siente subir.
  *   Normal ×2,0 → ×1,30 · Difícil ×1,65 → ×1,15 · Experto ×1,50 → ×1,12, con un margen mínimo de turnos de sobra

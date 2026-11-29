@@ -132,7 +132,20 @@
  <div class="tag" id="heroPath" hidden></div><h2 id="heroSelectTitle">Elige tu compañero</h2>
  <div class="hero-cards" id="heroCards" role="radiogroup" aria-label="Elige un héroe"></div>
  <div class="hero-kit" id="heroKit" role="status" aria-live="polite"></div>
-  <div class="hero-selector-actions"><button id="heroCancel">Menú</button><button class="primary" id="heroConfirm">Comenzar aventura ➜</button></div>
+ <div class="hero-mods" id="heroMods" role="radiogroup" aria-label="Modificador de dificultad"></div>
+  <div class="hero-selector-actions"><button id="heroCancel">Volver</button><button class="primary" id="heroConfirm">Comenzar</button></div>
+</div></div>
+<div class="modal" id="dailyIntro" role="dialog" aria-modal="true" aria-labelledby="dailyIntroTitle"><div class="card daily-intro-card">
+ <div class="daily-intro-emblem" aria-hidden="true"><i class="bi" data-icon="flame"></i></div>
+ <div class="tag">DESAFÍO · 15 TABLEROS</div>
+ <h2 id="dailyIntroTitle">152 movimientos en total</h2>
+ <div class="daily-intro-stats" aria-label="Resumen del desafío">
+  <div><b>15</b><small>Tableros</small></div>
+  <div><b>150</b><small>Mínimo exacto</small></div>
+  <div class="is-hi"><b>152</b><small>Disponibles</small></div>
+ </div>
+ <p id="dailyIntroText">Tienes <b>152 movimientos</b> para completar todos los tableros. Los 15 suman <b>150 movimientos</b> mínimos; cuentas con 2 de margen y 1 rehacer.</p>
+ <div class="daily-intro-actions"><button type="button" class="primary big" id="dailyIntroGo">Aceptar desafío</button><button type="button" class="daily-intro-back" id="dailyIntroBack">Volver</button></div>
 </div></div>
 <div class="modal" id="rescue" role="dialog" aria-modal="true" aria-labelledby="rescueTitle"><div class="card rescue-card"><img class="rescue-portrait" id="rescueHero" alt="Lía protege la aventura"><span class="rescue-heart" id="rescueIcon" aria-hidden="true"></span><div class="tag" id="rescueTag"></div><h2 id="rescueTitle">La aventura sigue</h2><p id="rescueText"></p><button class="primary" id="rescueContinue">Activar poder</button></div></div>
 <div class="modal" id="reviveOffer" role="dialog" aria-modal="true" aria-labelledby="reviveTitle">
@@ -198,10 +211,11 @@
     <p class="title-sub">Puzle de bloques · tres héroes · 21 niveles</p>
   </div>
   <div class="card" id="menuCard" data-view="home">
+    <button class="primary cont" id="bContinue" hidden style="display:none"></button>
     <nav class="menu-home" id="menuHome" aria-label="Modos de juego">
-      <button type="button" class="home-btn hb-adv" id="tabAdv" data-view="adv"><i class="hb-ico bi" data-icon="flag" aria-hidden="true"></i><span class="hb-copy"><b>Aventura</b><small>Camino de 21 niveles</small><small id="homeAdvSaved" hidden></small><span class="home-record" id="homeRecord" hidden><span class="record-pill"><i class="bi" data-icon="trophy" aria-hidden="true"></i><span>Récord</span><strong id="homeRecordScore"></strong></span><time id="homeRecordAge" hidden></time></span></span><i class="hb-go" aria-hidden="true">›</i></button>
-      <button type="button" class="home-btn hb-daily" id="tabDaily"><i class="hb-ico bi" data-icon="flame" aria-hidden="true"></i><span class="hb-copy"><b>Desafío</b><small id="homeDailySub"></small><span class="home-record" id="homeDailyRecord" hidden><span class="record-pill"><i class="bi" data-icon="trophy" aria-hidden="true"></i><span>Récord</span><strong id="homeDailyBest"></strong></span></span></span><i class="hb-go" aria-hidden="true">›</i></button>
-      <button type="button" class="home-btn hb-ach" id="tabAch" data-view="ach"><i class="hb-ico bi" data-icon="trophy" aria-hidden="true"></i><span class="hb-copy"><b>Personalizar</b><small>Llaves, fichas, estelas y atuendos</small></span><span class="ach-pill-badge home-btn-badge" id="homeAchBadge" hidden>0</span><i class="hb-go" aria-hidden="true">›</i></button>
+      <button type="button" class="home-btn hb-adv" id="tabAdv"><i class="hb-ico bi" data-icon="flag" aria-hidden="true"></i><span class="hb-copy"><b id="homeAdvTitle">Aventura</b><small id="homeAdvSub">Juega con un héroe y elige tu destino</small><small id="homeAdvSaved" hidden></small><span class="home-record" id="homeRecord" hidden><span class="record-pill"><i class="bi" data-icon="trophy" aria-hidden="true"></i><span>Récord</span><strong id="homeRecordScore"></strong></span><time id="homeRecordAge" hidden></time></span></span><i class="hb-go" aria-hidden="true">›</i></button>
+      <button type="button" class="home-btn hb-daily" id="tabDaily"><i class="hb-ico bi" data-icon="flame" aria-hidden="true"></i><span class="hb-copy"><b id="homeDailyTitle">Desafío</b><small id="homeDailySub"></small><span class="home-record" id="homeDailyRecord" hidden><span class="record-pill"><i class="bi" data-icon="trophy" aria-hidden="true"></i><span>Récord</span><strong id="homeDailyBest"></strong></span></span></span><i class="hb-go" aria-hidden="true">›</i></button>
+      <button type="button" class="home-btn hb-ach" id="tabAch" data-view="ach"><i class="hb-ico bi" data-icon="trophy" aria-hidden="true"></i><span class="hb-copy"><b>Personalizar</b><small>Obtén aspectos para el juego</small></span><span class="ach-pill-badge home-btn-badge" id="homeAchBadge" hidden>0</span><i class="hb-go" aria-hidden="true">›</i></button>
     </nav>
     <div class="home-shortcuts" id="homeShortcuts">
       <button type="button" class="home-pill" id="homeMore" data-view="more"><i class="bi" data-icon="gear" aria-hidden="true"></i><span>Ajustes</span></button>
@@ -209,12 +223,6 @@
     <div class="menu-head" id="menuHead" hidden>
       <button type="button" class="menu-back" id="menuBack"><span aria-hidden="true">‹</span> Volver</button>
       <h2 class="menu-title" id="menuTitle"></h2>
-    </div>
-    <div class="menu-panel" id="panelAdv" hidden>
-      <button class="primary cont" id="bContinue" style="display:none"></button>
-      <p class="menu-pick">Elige dificultad · 21 niveles</p>
-      <p class="modeinfo" id="modeInfo" hidden></p>
-      <div class="paths" id="paths"></div>
     </div>
     <div class="menu-panel" id="panelAch" hidden></div>
     <div class="menu-panel" id="panelMore" hidden>

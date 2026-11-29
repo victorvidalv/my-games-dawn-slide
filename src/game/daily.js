@@ -63,7 +63,7 @@ export const DAILY_CHALLENGE = {
   unlock: 0,
   icon: 'flame',
   name: 'Desafío',
-  desc: '15 tableros · 152 turnos',
+  desc: '15 tableros · 150 movimientos (152 turnos)',
   families: DAILY_FAMILIES,
   targets: DAILY_TARGETS,
   ratings: [1, 100],

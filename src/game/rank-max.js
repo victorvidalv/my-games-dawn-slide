@@ -3,69 +3,69 @@
  * `byHero` = el máximo de cada héroe (con su don y sus mejores cartas): el rango se mide contra el de tu héroe. */
 export const MAX_SCORE = {
   1: {
-    score: 106650,
+    score: 132834,
     hero: 'lia',
     relic: 'sun',
-    cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'cosecha', 'vidrio'],
+    cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'carga', 'cosecha'],
     byHero: {
       lia: {
-        score: 106650,
+        score: 132834,
         relic: 'sun',
-        cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'cosecha', 'vidrio'],
+        cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'carga', 'cosecha'],
       },
       jean: {
-        score: 75744,
+        score: 68380,
         relic: 'purse',
         cards: ['temerario', 'juramento', 'racha-larga', 'destello', 'cosecha', 'cuerda-floja'],
       },
       van: {
-        score: 79428,
+        score: 83108,
         relic: 'lantern',
         cards: ['juramento', 'temerario', 'racha-larga', 'destello', 'cosecha', 'maestria'],
       },
     },
   },
   50: {
-    score: 151469,
+    score: 235971,
     hero: 'lia',
     relic: 'sun',
-    cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'cosecha', 'brillo'],
+    cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'carga', 'cuerda-floja'],
     byHero: {
       lia: {
-        score: 151469,
+        score: 235971,
         relic: 'sun',
-        cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'cosecha', 'brillo'],
+        cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'carga', 'cuerda-floja'],
       },
       jean: {
-        score: 107188,
+        score: 120244,
         relic: 'purse',
         cards: ['temerario', 'juramento', 'racha-larga', 'destello', 'cosecha', 'vidrio'],
       },
       van: {
-        score: 112409,
+        score: 146350,
         relic: 'lantern',
         cards: ['temerario', 'juramento', 'racha-larga', 'destello', 'cosecha', 'brillo'],
       },
     },
   },
   75: {
-    score: 195113,
+    score: 377334,
     hero: 'lia',
     relic: 'sun',
-    cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'cosecha', 'brillo'],
+    cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'carga', 'brillo'],
     byHero: {
       lia: {
-        score: 195113,
+        score: 377334,
         relic: 'sun',
-        cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'cosecha', 'brillo'],
+        cards: ['temerario', 'racha-larga', 'destello', 'frenesi', 'carga', 'brillo'],
       },
       jean: {
-        score: 137796,
+        score: 190891,
         relic: 'purse',
         cards: ['juramento', 'temerario', 'racha-larga', 'destello', 'cosecha', 'power-echo'],
       },
       van: {
-        score: 144518,
+        score: 232561,
         relic: 'lantern',
         cards: ['juramento', 'temerario', 'racha-larga', 'destello', 'cosecha', 'racha-firme'],
       },

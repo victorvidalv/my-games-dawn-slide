@@ -1,7 +1,7 @@
 import { mulberry32, hash32 } from '../engine/rng.js';
-import { curve, moveLimit, rateAt, startHintsFor, MAX_LEVEL } from '../engine/difficulty.js';
+import { curve, moveLimit, pathScoreMult, rateAt, startHintsFor, MAX_LEVEL } from '../engine/difficulty.js';
 import { baseScore, calcGain } from '../engine/scoring.js';
-import { hintEvery, CITY_EVERY, bonusTurns, LIA_FLAME_POINTS, LIA_INTACT_POINTS } from './heroes.js';
+import { hintEvery, CITY_EVERY, LIA_FLAME_POINTS, heroPact, heroPactHints, heroPactTurns } from './heroes.js';
 import { MAX_REVIVES, REVIVE_SHARE } from './shop.js';
 import {
   FATE_EVERY,
@@ -35,8 +35,8 @@ import { rewindCount, DESTINY_SHARE, JUTH_MIN_REMAINING, destinyCount, powerRead
  * Modelo de equilibrio: simula miles de partidas de jugadores de distinta habilidad para medir cómo se comportan la dificultad
  * de cada camino, los poderes de los héroes, las cartas del destino y la tienda.
  */
-/** Esperanza de errores por tablero por debajo de la cual el jugador simulado enciende la Llamarada. */
-const FLAME_RISK = 0.2;
+/** Esperanza de errores por tablero por debajo de la cual el jugador simulado enciende la Llamarada (perfecto obligatorio). */
+const FLAME_RISK = 0.05;
 const MODEL = {
   err: 0.07,
   notice: 0.7, // probabilidad de darte cuenta de que un movimiento fue un error y deshacerlo enseguida
@@ -62,17 +62,14 @@ export function playBoard(
   const noPower = !!ft?.noPower;
   const noHints = !!ft?.noHints;
   const fateExtra = fate ? fateTurns(fate, simBoard(level, d)) : 0;
-  const nominal =
-    powers.liaTurns && hero === 'lia'
-      ? Math.max(1, Math.round(d * powers.liaTurns))
-      : bonusTurns(hero, d, start, noPower);
   const need = d;
   const err = Math.min(0.85, (1 - skill) * MODEL.err * MODEL.errScale * (1 + need / 25));
-  // Llamarada de Lía: quema la reserva por más puntos si espera no fallar (pocos errores esperados en el tablero).
-  const flame =
-    hero === 'lia' && !noPower && nominal > 0 && !powers.noFlame && err * need <= (powers.flameRisk ?? FLAME_RISK);
-  const reserve = flame ? 0 : nominal;
-  let limit = Math.max(d + 1, moveLimit(d, start, level) + reserve + fateExtra + extraTurns);
+  const grace = ft?.liaSlack || 0;
+  // Llamarada pura de Lía: apuesta al inicio (límite = mínimo perfecto + gracia de Eco, sin pistas) si espera no fallar.
+  const flame = hero === 'lia' && !noPower && !powers.noFlame && err * need <= (powers.flameRisk ?? FLAME_RISK);
+  let limit = flame
+    ? d + grace
+    : Math.max(d + 1, moveLimit(d, start, level) + heroPactTurns(hero) + fateExtra + extraTurns);
   let powerUsed = false;
   let moves = 0;
   let h = hints;
@@ -84,8 +81,8 @@ export function playBoard(
   for (let step = 0; step < need; step++) {
     if (safe > 0) safe--;
     else if (rng() < err) {
-      if (!noHints && h > 0 && need >= MODEL.hintMinD && rng() < MODEL.hintAware) {
-        h--; // la pista evita el error
+      if (!noHints && !flame && h > 0 && need >= MODEL.hintMinD && rng() < MODEL.hintAware) {
+        h--; // la pista evita el error (bloqueada durante Llamarada)
       } else if (
         destiny > 0 &&
         need - step > (powers.juthMin ?? JUTH_MIN_REMAINING) &&
@@ -113,11 +110,8 @@ export function playBoard(
     moves += 1;
     const minimumToContinue = moves + (step < need - 1 ? 1 : 0);
     if (minimumToContinue > limit)
-      return { ok: false, moves, hints: h, spent: 0, boughtTurns: 0, boughtHints: 0, extra: 0 };
+      return { ok: false, moves, hints: h, spent: 0, boughtTurns: 0, boughtHints: 0, extra: 0, flame };
   }
-  const free = limit - reserve + (ft?.liaSlack || 0); // movimientos que no tocan la reserva de Lía
-  const intact = hero === 'lia' && reserve > 0 && moves <= free;
-  const emberShare = intact ? 1 : hero === 'lia' && reserve > 0 ? Math.max(0, 1 - (moves - free) / reserve) : 0;
   return {
     ok: true,
     moves,
@@ -127,8 +121,8 @@ export function playBoard(
     boughtHints: 0,
     extra: 0,
     powerUsed,
-    intact: intact || flame,
-    emberShare: flame ? 1 : emberShare,
+    intact: flame,
+    emberShare: flame ? 1 : 0,
     flame,
   };
 }
@@ -223,7 +217,7 @@ export function simulateRun({
   const rel = relic === undefined ? (giftOf(hero) ?? null) : RELICS.find((r) => r.id === relic) || null;
   const fateRun = fate ? { mode: 'c', hero, start, seed, score: 0, hints: 0, fate: [], fatePicked: 0 } : null;
   const deck = fate ? fateDeck(seed) : null;
-  let hints = startHintsFor(start) + (rel?.hints || 0) + bonusHints; // bonusHints: pistas que regala el Desafío diario
+  let hints = Math.max(0, startHintsFor(start) + heroPactHints(hero) + (rel?.hints || 0) + bonusHints); // bonusHints: pistas que regala el Desafío diario
   let score = 0;
   let streak = 0;
   let bestStreak = 0;
@@ -298,15 +292,22 @@ export function simulateRun({
     const usedHint = hints < hintsBefore;
     if (fateRun) fateRun.helpAt = usedHint ? level : 0;
     const noPow = !!fateRun && fateTotals(fateRun).noPower;
-    const pure = !usedHint && (noPow || (hero === 'lia' ? res.intact : !res.powerUsed));
+    const pure = !usedHint && (noPow || (hero === 'lia' ? true : !res.powerUsed));
     const G = { ...simBoard(level, d), pure };
     const gain = calcGain(res.moves, d, streak, fateRun ? fateRules(fateRun) : undefined);
-    const ember =
-      !noPow && !powers.noEmber
-        ? (LIA_INTACT_POINTS + (ft?.liaEmber || 0)) * res.emberShare + (res.flame ? LIA_FLAME_POINTS : 0)
-        : 0;
-    let total = gain.total + Math.round(gain.total * ((fateRun ? fatePoints({ ...fateRun, hints }, G) : 0) + ember));
-    total += Math.round(total * ((rel?.points || 0) + (usedHint ? 0 : rel?.cleanPoints || 0)));
+    const perfect = res.moves <= d;
+    const flameBonus = !noPow && res.flame ? LIA_FLAME_POINTS : 0;
+    const cargaPerfect = !noPow && hero === 'lia' && perfect ? ft?.liaEmber || 0 : 0;
+    let total =
+      gain.total +
+      Math.round(gain.total * ((fateRun ? fatePoints({ ...fateRun, hints }, G) : 0) + flameBonus + cargaPerfect));
+    const relShare =
+      (rel?.points || 0) + (perfect ? rel?.perfectPoints || 0 : 0) + (usedHint ? 0 : rel?.cleanPoints || 0);
+    total += Math.round(total * relShare);
+    const pact = heroPact(hero);
+    const pactShare = (pact.points || 0) + (usedHint ? pact.hintedPoints || 0 : 0);
+    if (pactShare) total = Math.max(0, total + Math.round(total * pactShare));
+    total = Math.max(0, Math.round(total * pathScoreMult(start)));
     score += total;
     if (res.moves <= d) perfects++;
     if (fateRun) hints += fatePerfectHints(fateRun, res.moves, d, level);

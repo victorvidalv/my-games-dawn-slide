@@ -7,7 +7,8 @@ import { fateCards } from '../game/fate.js';
 import { relicFor } from '../game/relics.js';
 import { maxScoreFor, nextRank, rankScale, runRank } from '../game/rank.js';
 import { recordBest, startRun } from '../game/session.js';
-import { S, discardRun, heroOf, pathOf, persist, rememberConfig, rkey, store } from '../state.js';
+import { S, discardRun, heroOf, pathOf, persist, rememberConfig, store } from '../state.js';
+import { bestAdventureRecord } from '../game/save-merge.js';
 import { fateArt } from './fate-art.js';
 import { icon } from './icons.js';
 import { countUp } from './fx.js';
@@ -298,7 +299,7 @@ export function endRun(victory, why) {
     snapshot = { ...S.run, hero: endingHero, fate: [...(S.run.fate || [])] };
   rememberConfig(S.run);
   recordBest(true);
-  const rec = store.paths[rkey()];
+  const rec = bestAdventureRecord(store.paths) || { score: 0 };
   if (victory) {
     markStat('paths', S.run.start);
     countStat('completed');

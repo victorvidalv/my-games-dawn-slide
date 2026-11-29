@@ -1,0 +1,83 @@
+{
+  "title": "Rework Aventura: Héroes directos, Modificadores y Kit (Poder / Bendición / Pacto)",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "home",
+      "label": "Menú Home",
+      "group": "frontend",
+      "desc": "Botón Aventura (con Récord único) + botón Continuar directo si hay partida guardada. Se elimina panelAdv.",
+      "files": ["index.html", "src/ui/menu.js"]
+    },
+    {
+      "id": "heroSelect",
+      "label": "Selección de Héroe + Modificador",
+      "group": "frontend",
+      "desc": "Pantalla unificada: elige Héroe (Poder / Bendición / Pacto) y Modificador desbloqueable (Estándar / Difícil / Experto). Devuelve { hero, start }.",
+      "files": ["src/ui/heroes.js", "src/styles/menus.css"]
+    },
+    {
+      "id": "mods",
+      "label": "Modificadores de Dificultad",
+      "group": "service",
+      "desc": "Estándar (3-22 mov, ×1.0) · Difícil (10-30 mov, ×1.25 ≈1.8×) · Experto (17-37 mov, ×1.55 ≈3.0×). Se desbloquean completando el anterior.",
+      "files": ["src/engine/difficulty.js", "src/state.js"]
+    },
+    {
+      "id": "lia",
+      "label": "Lía (Apuesta Total)",
+      "group": "backend",
+      "desc": "⚡ Llamarada (moves===0): limit = opt, sin pistas, ×2 pts. ✨ Bendición: +15% en Perfectos. 🩸 Pacto: −2 turnos margen, −1 pista inicial.",
+      "files": ["src/game/heroes.js", "src/game/powers.js"]
+    },
+    {
+      "id": "jean",
+      "label": "Jean (Control)",
+      "group": "backend",
+      "desc": "⚡ Rebobinar (1-2 usos). ✨ Bendición: +2 turnos en cada tablero. 🩸 Pacto: −10% puntaje (o −20% al rebobinar).",
+      "files": ["src/game/heroes.js", "src/game/powers.js"]
+    },
+    {
+      "id": "juth",
+      "label": "Juth (Estratega)",
+      "group": "backend",
+      "desc": "⚡ Trazar destino (~25% pasos). ✨ Bendición: +3 pistas y +10% sin pista. 🩸 Pacto: −1 turno margen y −10% si usa pista.",
+      "files": ["src/game/heroes.js", "src/game/powers.js"]
+    },
+    {
+      "id": "gameplay",
+      "label": "Tablero y Cartas del Destino",
+      "group": "service",
+      "desc": "Límite = base + modificador + bendición/pacto + cartas. Si Lía activa Llamarada: limit = opt (Eco da +1 gracia), pistas bloqueadas.",
+      "files": ["src/game/build-adventure.js", "src/game/fate.js", "src/ui/turns.js"]
+    },
+    {
+      "id": "scoring",
+      "label": "Cálculo de Puntaje y Cuenta Única",
+      "group": "db",
+      "desc": "calcGain × modificador × Llamarada/Bendición/Pacto + cartas. Actualiza un único Récord global de Aventura (compatible con store.paths y QR).",
+      "files": ["src/game/run-points.js", "src/game/run-logic.js", "src/game/rank.js"]
+    },
+    {
+      "id": "balance",
+      "label": "Simulador y Calibración",
+      "group": "ci",
+      "desc": "analyze-balance.mjs (1000+ runs) + npm run rank-max para validar paridad entre héroes y umbrales de rango.",
+      "files": ["src/game/balance.js", "src/game/rank-max.js"]
+    }
+  ],
+  "edges": [
+    { "from": "home", "to": "heroSelect", "label": "Click Aventura (directo)", "animated": true },
+    { "from": "mods", "to": "heroSelect", "label": "Bloqueos y multiplicadores" },
+    { "from": "heroSelect", "to": "lia", "label": "Kit Lía" },
+    { "from": "heroSelect", "to": "jean", "label": "Kit Jean" },
+    { "from": "heroSelect", "to": "juth", "label": "Kit Juth" },
+    { "from": "lia", "to": "gameplay" },
+    { "from": "jean", "to": "gameplay" },
+    { "from": "juth", "to": "gameplay" },
+    { "from": "mods", "to": "gameplay", "label": "Mínimos y margen" },
+    { "from": "gameplay", "to": "scoring", "label": "Victoria / Fin", "animated": true },
+    { "from": "mods", "to": "scoring", "label": "Multiplicador de recompensa" },
+    { "from": "scoring", "to": "balance", "label": "Recalibración" }
+  ]
+}

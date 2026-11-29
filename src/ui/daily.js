@@ -58,13 +58,30 @@ export function paintDailyHome(day = dayNumber()) {
     if (bestRecord > 0) $('homeDailyBest').textContent = `${bestRecord}/${DAILY_TOTAL_BOARDS}`;
   }
 
+  if ($('homeDailyTitle')) $('homeDailyTitle').textContent = active ? 'Continuar desafío' : 'Desafío';
   if (active) {
     $('homeDailySub').textContent =
-      `Tablero ${currentBoard}/${DAILY_TOTAL_BOARDS} · ${activeUsed}/${DAILY_TURN_BUDGET} turnos`;
+      `Tablero ${currentBoard}/${DAILY_TOTAL_BOARDS} · ${activeUsed}/${DAILY_TURN_BUDGET} mov.`;
   } else {
-    $('homeDailySub').textContent = '15 tableros · 152 turnos';
+    $('homeDailySub').textContent = 'Atrévete a superar el desafío';
   }
   $('tabDaily').classList.toggle('has-news', !done);
+}
+
+/** Panel de entrada al Desafío diario: aclara los 152 movimientos disponibles para los 15 tableros (150 mínimos). */
+export function showDailyIntro() {
+  const modal = $('dailyIntro');
+  if (!modal) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const close = openModal(modal, {
+      trap: 'cycle',
+      onEscape: (c) => c(false),
+      onClose: resolve,
+      focus: $('dailyIntroGo'),
+    });
+    $('dailyIntroGo').onclick = () => close(true);
+    $('dailyIntroBack').onclick = () => close(false);
+  });
 }
 
 /** Pantalla de resultado del Desafío diario: tableros superados, turnos usados y premios por hitos (10 / 13 / 15). */

@@ -81,10 +81,10 @@ describe('crear partidas', () => {
   });
 
   it('el Farol de Juth suma sus pistas a las del camino y la racha diaria (no las reemplaza)', () => {
-    // 3 del camino + 15 de una racha de 7 días + 4 del Farol
-    expect(newAdventureRun({ seed: 7, start: 1, hero: 'van', hints: 18 }).hints).toBe(22);
-    expect(newAdventureRun({ seed: 7, start: 75, hero: 'van', hints: 2 }).hints).toBe(6);
-    expect(newAdventureRun({ seed: 7, start: 1, hero: 'lia', hints: 18 }).hints).toBe(18);
+    // 3 del camino + 15 de una racha de 7 días + 3 del Farol
+    expect(newAdventureRun({ seed: 7, start: 1, hero: 'van', hints: 18 }).hints).toBe(21);
+    expect(newAdventureRun({ seed: 7, start: 75, hero: 'van', hints: 2 }).hints).toBe(5);
+    expect(newAdventureRun({ seed: 7, start: 1, hero: 'lia', hints: 18 }).hints).toBe(17); // pacto de Lía: −1 pista
     expect(newAdventureRun({ seed: 7, start: 1, hero: 'jean', hints: 18 }).hints).toBe(18);
   });
 
@@ -377,8 +377,10 @@ describe('rescates, movimientos y partidas guardadas', () => {
       const { score, hero, cards } = MAX_SCORE[start];
       expect(perfectRunScore({ hero, start, cards })).toBe(score);
     }
-    expect(maxScoreFor(1)).toBeLessThan(maxScoreFor(50));
-    expect(maxScoreFor(50)).toBeLessThan(maxScoreFor(75));
+    expect(MAX_SCORE[1].score).toBeLessThan(MAX_SCORE[50].score);
+    expect(MAX_SCORE[50].score).toBeLessThan(MAX_SCORE[75].score);
+    expect(maxScoreFor(1)).toBe(MAX_SCORE[75].score);
+    expect(maxScoreFor(50)).toBe(MAX_SCORE[75].score);
   });
 
   it('el máximo cuenta la dificultad adaptativa: un jugador perfecto no puede pasar del 100 %', () => {
@@ -395,14 +397,13 @@ describe('rescates, movimientos y partidas guardadas', () => {
         expect(perfectRunScore({ hero, start, cards }), `camino ${start}, ${hero}`).toBe(score);
   });
 
-  it('un jugador perfecto puede llegar a S+ con cualquier héroe (cada uno se mide contra su máximo)', () => {
-    for (const start of [1, 50, 75])
-      for (const [hero, { cards }] of Object.entries(MAX_SCORE[start].byHero)) {
-        const score = perfectRunScore({ hero, start, cards });
-        expect(runRank({ start, hero, score }).grade, `camino ${start}, ${hero}`).toBe('S+');
-      }
-    expect(maxScoreFor(1, 'jean')).toBeLessThan(maxScoreFor(1, 'lia')); // Lía, con la Llamarada, llega más alto
-    expect(maxScoreFor(1, 'lia')).toBe(maxScoreFor(1));
+  it('un jugador perfecto en Experto puede llegar a S+ con cualquier héroe (cuenta única)', () => {
+    for (const [hero, { cards }] of Object.entries(MAX_SCORE[75].byHero)) {
+      const score = perfectRunScore({ hero, start: 75, cards });
+      expect(runRank({ start: 75, hero, score }).grade, `Experto, ${hero}`).toBe('S+');
+    }
+    expect(maxScoreFor(75, 'jean')).toBeLessThan(maxScoreFor(75, 'lia')); // Lía, con la Llamarada, llega más alto
+    expect(maxScoreFor(75, 'lia')).toBe(maxScoreFor(75));
   });
 
   it('las ayudas y las cartas al azar no superan el máximo de la dificultad', () => {
@@ -468,12 +469,12 @@ describe('rescates, movimientos y partidas guardadas', () => {
 describe('Llamarada de Lía en los puntos', () => {
   const lia = (extra = {}) => ({ hero: 'lia', mode: 'c', start: 1, relic: 'none', fate: [], hints: 0, ...extra });
   const G = { n: 6, opt: 10, limit: 20, bought: 0, pieces: [] };
-  it('sin Llamarada y sin tocar la reserva da la Brasa intacta; con ella suma además el bono de la Llamarada', () => {
+  it('sin Llamarada no activa ember; con Llamarada duplica el puntaje base', () => {
     const plain = runGain(lia(), 10, 10, 0, G);
     const lit = runGain(lia({ flameLevel: 6 }), 10, 10, 0, G);
-    expect(plain.ember).toBe(true);
+    expect(plain.ember).toBe(false);
     expect(lit.ember).toBe(true);
-    expect(lit.total).toBeGreaterThan(plain.total);
+    expect(lit.total).toBeGreaterThan(plain.total * 1.8);
   });
   it('quemada la reserva la Brasa cuenta entera aunque se use todo el límite', () => {
     const lit = lia({ flameLevel: 6 });

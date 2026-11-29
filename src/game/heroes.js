@@ -1,5 +1,5 @@
 /**
- * Héroes y poderes. Los datos (nombre, texto) y las reglas viven juntos aquí; las reglas son
+ * Héroes y poderes. Los datos (nombre, poder, bendición, pacto) y las reglas viven juntos aquí; las reglas son
  * funciones puras sobre el objeto `run` (la aventura en curso), sin DOM, y están cubiertas por tests.
  */
 import { moveLimit, byPath } from '../engine/difficulty.js';
@@ -14,10 +14,20 @@ export const HEROES = [
     icon: 'heart',
     color: '#f29f4b',
     power: 'Llamarada',
-    short: 'Apuesta tu reserva por más puntos',
-    style: 'Apostadora: puntúa más que nadie si no falla',
+    short: 'Apuesta todo el margen por ×2 puntos base',
+    style: 'Apostadora: arriesga todo al inicio para duplicar el puntaje base',
+    powerDesc:
+      'Solo al inicio del tablero (0 mov.): baja el límite al mínimo perfecto y bloquea pistas a cambio de duplicar (×2) el puntaje base del tablero.',
+    blessing: {
+      name: 'Medallón solar',
+      label: '+15 % de puntos en tableros Perfectos',
+    },
+    pact: {
+      name: 'Ceniza impaciente',
+      label: '−1 turno de margen en cada tablero y −1 pista inicial',
+    },
     detail:
-      'Pasiva: cada tablero te da turnos de reserva (alrededor de un tercio del mínimo; algo menos en los caminos difíciles) y, si terminas sin tocarlos, la Brasa intacta suma puntos. Activa: una vez por tablero, antes de entrar en la reserva, enciende la Llamarada: la quemas entera a cambio de más puntos en ese tablero. Don: Medallón solar, más puntos en todos los tableros.',
+      'Poder: Llamarada, al inicio del tablero (0 mov.) fija el límite en el mínimo perfecto y bloquea pistas para duplicar (×2) el puntaje base. Bendición: Medallón solar (+15 % en tableros Perfectos). Pacto: Ceniza impaciente (−1 turno de margen y −1 pista inicial).',
     quote: '«Incluso la ceniza recuerda el calor.»',
   },
   {
@@ -29,8 +39,18 @@ export const HEROES = [
     power: 'Rebobinar',
     short: 'Retrocede varios movimientos',
     style: 'Táctico: el más seguro para llegar al final',
+    powerDesc:
+      'Retrocede cerca de un tercio de tus movimientos (mínimo 3) recuperando esos turnos. 1 uso por tablero (2 en tableros largos).',
+    blessing: {
+      name: 'Reloj de arena',
+      label: '+2 turnos extra en cada tablero',
+    },
+    pact: {
+      name: 'Tiempo prestado',
+      label: '−10 % de puntaje en todos los tableros',
+    },
     detail:
-      'Activa: una vez por tablero (dos en los tableros largos), devuelve las piezas y los turnos cerca de un tercio de tus movimientos (mínimo tres). Si llevas menos, regresas al inicio. Don: Reloj de arena, más turnos en todos los tableros.',
+      'Poder: Rebobinar, retrocede cerca de un tercio de tus movimientos (mínimo 3) y recupera esos turnos (2 usos en tableros largos). Bendición: Reloj de arena (+2 turnos extra en cada tablero). Pacto: Tiempo prestado (−10 % de puntaje en todos los tableros).',
     quote: '«Todo error deja una grieta por donde volver.»',
   },
   {
@@ -42,8 +62,18 @@ export const HEROES = [
     power: 'Trazar destino',
     short: 'Ejecuta movimientos óptimos',
     style: 'Estratega: pistas de sobra y runas que trazan el camino',
+    powerDesc:
+      'Las runas mueven las piezas hacia la salida (~25 % de los pasos pendientes, nunca el último). Consume turnos y requiere al menos 4 pasos.',
+    blessing: {
+      name: 'Farol de pistas',
+      label: '+3 pistas iniciales y +10 % de puntos en tableros sin pista',
+    },
+    pact: {
+      name: 'Tinta frágil',
+      label: '−1 turno de margen en cada tablero y −10 % de puntos si usas pista',
+    },
     detail:
-      'Activa: una vez por tablero, las runas mueven las piezas hacia la salida, cerca de un cuarto de los pasos que faltan (nunca el último). Consume turnos y requiere al menos cuatro pasos pendientes. Don: Farol de pistas, pistas extra y más puntos en los tableros sin pedirlas.',
+      'Poder: Trazar destino, ejecuta cerca de un cuarto de los pasos pendientes hacia la salida (requiere 4+ pasos, consume turnos). Bendición: Farol de pistas (+3 pistas iniciales y +10 % sin pista). Pacto: Tinta frágil (−1 turno de margen y −10 % si usas pista).',
     quote: '«Lo que no se nombra sigue buscando salida.»',
   },
 ];
@@ -51,39 +81,45 @@ export const HEROES = [
 export const heroById = (id) => HEROES.find((h) => h.id === id) || HEROES[0];
 
 export const CITY_EVERY = 3; // niveles por tramo/ciudad
-/** Cada cuántos niveles se gana una pista: Normal 4, Difícil 5, Experto 6 (cuanto más difícil el camino, más escasas). */
+/** Cada cuántos niveles se gana una pista: Estándar 4, Difícil 5, Experto 6 (cuanto más difícil el modificador, más escasas). */
 const HINT_EVERY_BY_PATH = { 1: 4, 50: 5, 75: 6 };
 export const hintEvery = (start = 1) => byPath(HINT_EVERY_BY_PATH, start);
 
 const isPractice = (mode) => mode === 'p';
 
-/* ───────────── Lía: turnos de reserva (un % más de turnos en cada tablero) ───────────── */
+/* ───────────── Pactos de héroe (desventaja fija que equilibra su kit) ───────────── */
 
-/**
- * Reserva: +34 % del mínimo de movimientos del tablero en Normal, +23 % en Difícil y +21 % en Experto.
- * Calibrado con `node scripts/analyze-balance.mjs` junto con las cartas del destino y la Brasa intacta.
- */
-const LIA_TURNS_SHARE = { 1: 0.34, 50: 0.25, 75: 0.24 };
-const LIA_MIN_TURNS = 1;
-/** Brasa intacta: +18 % de puntos en el tablero si Lía lo termina sin entrar en su reserva. */
-export const LIA_INTACT_POINTS = 0.18;
-/** Llamarada (poder activo de Lía): quema la reserva del tablero (antes de entrar en ella) y cobra la Brasa entera más este bono. */
-export const LIA_FLAME_POINTS = 0.3;
+export const HERO_PACTS = {
+  lia: { turns: -1, hints: -1, points: 0, hintedPoints: 0 },
+  jean: { turns: 0, hints: 0, points: -0.1, hintedPoints: 0 },
+  van: { turns: -1, hints: 0, points: 0, hintedPoints: -0.1 },
+};
+const EMPTY_PACT = { turns: 0, hints: 0, points: 0, hintedPoints: 0 };
+export const heroPact = (heroId) => HERO_PACTS[heroId] || EMPTY_PACT;
+export const heroPactTurns = (heroId) => heroPact(heroId).turns;
+export const heroPactHints = (heroId) => heroPact(heroId).hints;
+
+/* ───────────── Lía: Llamarada pura (apuesta total por ×2 puntaje base) ───────────── */
+
+/** Llamarada (poder activo de Lía): al inicio del tablero apuesta todo el margen y suma +100 % al puntaje base (×2). */
+export const LIA_FLAME_POINTS = 1.0;
+/** Compatibilidad: Lía ya no tiene reserva pasiva ni Brasa intacta separada. */
+export const LIA_INTACT_POINTS = 0;
 /** ¿Tiene Lía la Llamarada encendida en el tablero `G`? (`run.flameLevel` = nivel donde la encendió). */
 export const flameOn = (run, G) => run?.hero === 'lia' && !!G && run.flameLevel === G.n;
+/** ¿La Llamarada bloquea las pistas en este tablero? */
+export const flameBlocksHints = (run, level = run?.level) => run?.hero === 'lia' && !!level && run.flameLevel === level;
 
-/** Turnos extra que da el héroe sobre el límite base (solo Lía): una parte del mínimo `opt` del tablero según el camino. `off` = poder apagado (Juramento). */
-export const bonusTurns = (heroId, opt, start = 1, off = false) => {
-  if (heroId !== 'lia' || off) return 0;
-  return Math.max(LIA_MIN_TURNS, Math.round(opt * byPath(LIA_TURNS_SHARE, start)));
-};
+/** Compatibilidad: ya no existe reserva pasiva de Lía (devuelve 0). */
+export const bonusTurns = () => 0;
 
 /**
- * Límite de movimientos de un tablero de mínimo `opt` para ese héroe y camino. `fate` = turnos de las cartas del destino
- * (pueden ser negativos) y `noPower` apaga la reserva de Lía. Nunca baja de mínimo + 1.
+ * Límite de movimientos de un tablero de mínimo `opt` para ese héroe y modificador.
+ * Incluye el Pacto de turnos del héroe (Lía −2, Juth −1) y `fate` (Bendición + cartas del destino).
+ * Nunca baja de mínimo + 1 al iniciar el tablero (solo Llamarada al activarse lo baja a `opt`).
  */
-export const heroLimit = (heroId, opt, start = 1, level = 1, { fate = 0, noPower = false } = {}) =>
-  Math.max(opt + 1, moveLimit(opt, start, level) + bonusTurns(heroId, opt, start, noPower) + fate);
+export const heroLimit = (heroId, opt, start = 1, level = 1, { fate = 0 } = {}) =>
+  Math.max(opt + 1, moveLimit(opt, start, level) + heroPactTurns(heroId) + fate);
 
 /** Foto del tablero para repetirlo desde el principio con 0 movimientos (la usa el revivir). */
 export function snapshotRescue(G) {
@@ -94,7 +130,7 @@ export function snapshotRescue(G) {
     walls: (G.walls || []).map((w) => w.slice()),
     start: G.start.slice(),
     opt: G.opt,
-    limit: G.limit - (G.bought || 0),
+    limit: (G.preFlameLimit ?? G.limit) - (G.bought || 0),
     family: G.family,
   };
 }
@@ -103,11 +139,11 @@ export function snapshotRescue(G) {
 
 /**
  * Gasta una pista de la reserva (el poder de Juth es independiente de las pistas).
- * Devuelve {ok, free}. (ok=false si no hay ninguna o un Pacto las apaga.) En Práctica no gasta nada.
+ * Devuelve {ok, free}. (ok=false si no hay ninguna, un Pacto las apaga o Llamarada está activa.) En Práctica no gasta nada.
  */
-export function spendHint({ run, mode }) {
+export function spendHint({ run, mode, level }) {
   if (isPractice(mode)) return { ok: true, free: true };
-  if (fateBlocks(run, 'hints')) return { ok: false, free: false };
+  if (fateBlocks(run, 'hints') || flameBlocksHints(run, level ?? run?.level)) return { ok: false, free: false };
   if ((run.hints || 0) > 0) {
     run.hints--;
     return { ok: true, free: false };
@@ -116,11 +152,12 @@ export function spendHint({ run, mode }) {
 }
 
 /** ¿Se puede pedir una pista ahora? */
-export const canHint = (run, mode) => isPractice(mode) || (!fateBlocks(run, 'hints') && (run?.hints || 0) > 0);
+export const canHint = (run, mode, level) =>
+  isPractice(mode) ||
+  (!fateBlocks(run, 'hints') && !flameBlocksHints(run, level ?? run?.level) && (run?.hints || 0) > 0);
 
 /**
  * Pistas ganadas al completar `level`; suma a run.hints y devuelve cuántas.
- * Todos los héroes: +1 cada 5 niveles.
  */
 export function clearRewards(run, level) {
   const gained = level % hintEvery(run?.start) === 0 ? 1 : 0;

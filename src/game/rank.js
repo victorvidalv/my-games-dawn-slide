@@ -20,10 +20,15 @@ import { MAX_SCORE } from './rank-max.js';
  * S ≈2 % y S+ ≈1 %. Un jugador perfecto que elige cartas pensando en el puntaje llega a S+ en ≈10 % de sus partidas con
  * Jean o Juth y ≈20 % con Lía (con cualquier héroe): hace falta no fallar y que las cartas acompañen.
  */
+/**
+ * Tramos del rango unificado (cuenta única de Aventura contra el techo global de Experto).
+ * Estándar llega naturalmente a C/B/A; Difícil abre A/S; Experto permite alcanzar S y S+.
+ */
+const UNIFIED_RANK_MINS = { 'S+': 75, S: 55, A: 35, B: 18 };
 export const RANK_MINS = {
-  1: { 'S+': 77, S: 72, A: 68, B: 53 },
-  50: { 'S+': 77, S: 72, A: 66, B: 50 },
-  75: { 'S+': 76, S: 71, A: 64, B: 45 },
+  1: UNIFIED_RANK_MINS,
+  50: UNIFIED_RANK_MINS,
+  75: UNIFIED_RANK_MINS,
 };
 const GRADES = [
   { grade: 'S+', cls: 'splus' },
@@ -66,12 +71,11 @@ export function rankScale(start = 1, hero) {
 }
 
 /**
- * Máximo de puntos del camino `start` (1, 50 o 75) con una partida perfecta. Con `hero` se usa el máximo de ese héroe (`byHero`: con
- * su don de serie y su poder activo; Lía, con la Brasa y la Llamarada, llega más alto que Jean y Juth, y no por eso son peores), de modo
- * que un jugador perfecto puede llegar a S+ con cualquiera. Sin `hero` es el máximo del camino.
+ * Máximo de puntos de la cuenta única de Aventura (techo de Experto con partida perfecta).
+ * Con `hero` usa el techo de ese héroe en Experto (`byHero`), así un jugador perfecto en Experto puede llegar a S+ con cualquiera.
  */
-export const maxScoreFor = (start = 1, hero) => {
-  const entry = MAX_SCORE[pathKey(start)];
+export const maxScoreFor = (_start = 75, hero) => {
+  const entry = MAX_SCORE[75];
   return entry.byHero?.[hero]?.score ?? entry.score;
 };
 

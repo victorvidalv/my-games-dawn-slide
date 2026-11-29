@@ -33,6 +33,7 @@ export function buildAdventureLevel(run, { levels, special, withProof = false } 
       start: b.start.slice(),
       opt,
       limit: b.limit ?? runLimit(run, opt, level, b.pieces),
+      ...(saved?.preFlameLimit && !rescue ? { preFlameLimit: saved.preFlameLimit } : {}),
       moves: rescue ? 0 : b.moves || 0,
       hist: rescue ? [] : (b.hist || []).map((p) => p.slice()),
       bought: rescue ? 0 : b.bought || 0,

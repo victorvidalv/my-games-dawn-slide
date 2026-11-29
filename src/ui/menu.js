@@ -12,85 +12,12 @@ import {
 import { DAILY_TOTAL_BOARDS } from '../game/daily.js';
 import { closeCustomView, paintAchBadge, renderAchievements } from './achievements.js';
 import { paintDailyHome } from './daily.js';
-import {
-  PATHS,
-  S,
-  closeRun,
-  heroOf,
-  pathOf,
-  pathUnlockReq,
-  pathUnlocked,
-  persist,
-  setRun,
-  store,
-  wipeAllData,
-} from '../state.js';
+import { S, closeRun, heroOf, pathOf, pathUnlocked, persist, setRun, store, wipeAllData } from '../state.js';
 import { restoreRun } from '../game/run-logic.js';
 import { bestAdventureRecord } from '../game/save-merge.js';
-import { percentOf, rankFor } from '../game/rank.js';
 import { MAX_LEVEL } from '../engine/difficulty.js';
 import { syncHero } from './heroes.js';
 import { outfitImg } from './story.js';
-/* ---------- Menú: elegir camino ---------- */
-const MODE_INFO = {
-  c: 'Sube puntos nivel a nivel. Si agotas los turnos (el doble del mínimo) sin sacar la llave, la partida termina.',
-  p: 'Sin puntos ni eliminación. Pistas ilimitadas y deshacer gratis. Ideal para aprender y relajarte.',
-};
-function renderPaths() {
-  const mode = 'c',
-    box = $('paths');
-  box.innerHTML = '';
-
-  $('modeInfo').textContent = MODE_INFO[mode];
-  PATHS.forEach((p) => {
-    const unlocked = pathUnlocked(store, p.s);
-    const rec = store.paths[mode + p.s],
-      lvl = Math.min(MAX_LEVEL, rec ? rec.level : 0),
-      prog = lvl ? Math.max(4, Math.round((lvl / MAX_LEVEL) * 100)) : 0;
-    const big = mode === 'c' ? (rec && rec.score ? rec.score.toLocaleString(numLocale()) : '—') : lvl ? lvl : '—';
-    const lbl = mode === 'c' ? 'RÉCORD' : 'NIVEL MÁX.';
-    const txt = `${lvl >= MAX_LEVEL ? '👑 ' : ''}Nivel máx. ${lvl}/${MAX_LEVEL}`;
-    const d = document.createElement('div');
-    d.className = `path${unlocked ? '' : ' locked'}`;
-    d.dataset.start = String(p.s);
-    d.style.setProperty('--pc', p.c);
-    d.setAttribute('role', 'button');
-    if (!unlocked) {
-      const req = pathUnlockReq(p.s);
-      d.setAttribute('aria-disabled', 'true');
-      d.setAttribute('aria-label', `${p.n}. Bloqueado. ${req}`);
-      d.tabIndex = -1;
-      d.innerHTML = `<div class="pemo pemo-lock" aria-hidden="true">${icon('lock')}</div>
-        <div class="pinfo"><b>${p.n}</b><small>${p.d}</small></div>
-        <div class="pscore"><small>ESTADO</small><b class="path-locked-tag">Bloqueado</b></div>
-        <div class="pach"><span class="path-lock-note">${icon('lock')}<span>${req}</span></span></div>`;
-      box.appendChild(d);
-      return;
-    }
-    d.tabIndex = 0;
-    // el rango del récord: el mejor entre el de su puntaje (con el máximo del camino) y el que dio la reliquia usada al terminar
-    const pct = Math.max(
-      rec?.score > 0 && (rec.pct > 0 || rec.runs > 0) ? percentOf(rec.score, p.s) : 0,
-      rec?.pct || 0,
-    );
-    const rank = pct ? rankFor(pct, p.s) : null;
-    const badge = rank
-      ? `<span class="rank-badge" data-grade="${rank.cls}" title="${pct} % del máximo">${rank.grade}</span>`
-      : '';
-    d.innerHTML = `<div class="pemo">${p.e}</div>
-      <div class="pinfo"><b>${p.n}</b><small>${p.d}</small></div>
-      <div class="pscore"><small>${lbl}</small><b>${big}</b></div>
-      <div class="pach"><div class="pbar"><i style="width:${prog}%"></i></div><span class="prow"><em>${txt}</em>${badge}</span></div>`;
-    d.onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        pickPath(p.s, mode);
-      }
-    };
-    d.onclick = () => pickPath(p.s, mode);
-    box.appendChild(d);
-  });
-}
 /* ---------- Ventana de confirmación con diseño propio ---------- */
 import { ICON_NAMES, icon } from './icons.js';
 import { lang, numLocale, setLang } from '../i18n.js';
@@ -115,29 +42,50 @@ export function ask({ ico = '❓', title, text, yes = 'Aceptar', no = 'Cancelar'
     $('ask').classList.add('show');
   });
 }
-async function pickPath(s, mode) {
-  if (!pathUnlocked(store, s)) return;
-  mode = 'c';
-  const active = S.run && S.G && !S.G.done,
-    p = pathOf(s);
-  if (active || store.run) {
-    const cur = active ? S.run : store.run;
+function canContinueAdventure() {
+  const active = S.run && S.G && !S.G.done;
+  return !active && Number.isFinite(store.run?.level) && Number.isFinite(store.run?.seed);
+}
+function continueSavedAdventure() {
+  $('menu').classList.remove('show');
+  Music.muffle(false);
+  if (S.run && S.G && !S.G.done) return;
+  if (!Number.isFinite(store.run?.level) || !Number.isFinite(store.run?.seed)) {
+    store.run = null;
+    persist();
+    openMenu();
+    $('menu').classList.add('show');
+    return;
+  }
+  setRun(restoreRun(store.run));
+  syncHero();
+  resumeAdventure();
+}
+async function startAdventureDirect() {
+  if (canContinueAdventure()) {
+    continueSavedAdventure();
+    return;
+  }
+  const active = S.run && S.G && !S.G.done;
+  if (active) {
+    const cur = S.run;
     const ok = await ask({
       ico: '🗺️',
       danger: true,
       yes: 'Sí, empezar',
       no: 'Volver',
-      title: active ? '¿Abandonar esta partida?' : '¿Descartar la partida guardada?',
+      title: '¿Abandonar esta partida?',
       text:
-        (active ? 'Dejas la partida en curso.' : 'Se pierde la partida guardada.') +
-        ` Lo conseguido (${cur.mode === 'p' ? 'nivel ' + cur.level : cur.score.toLocaleString(numLocale()) + ' pts, nivel ' + cur.level}) cuenta para tu máximo.<br><br>Empezarás <b>${p.n}</b> · Aventura.`,
+        'Dejas la partida en curso.' +
+        ` Lo conseguido (${cur.mode === 'p' ? 'nivel ' + cur.level : cur.score.toLocaleString(numLocale()) + ' pts, nivel ' + cur.level}) cuenta para tu máximo.`,
     });
     if (!ok) return;
   }
+  const preferred = store.pathChoice && pathUnlocked(store, store.pathChoice) ? store.pathChoice : 1;
   $('menu').classList.remove('show');
   $('pause').classList.remove('show');
   Music.muffle(false);
-  startRun(s, mode);
+  startRun(preferred, 'c');
 }
 /* ---------- Opciones (pausa) ---------- */
 function openPause() {
@@ -235,7 +183,6 @@ const continueLabel = (sr) =>
   '</small></span><i class="cont-go" aria-hidden="true">›</i>';
 /* Cada entrada del menú abre su sección con «Volver». */
 const VIEWS = {
-  adv: { title: 'Aventura', panel: 'panelAdv' },
   ach: { title: 'Personalizar', panel: 'panelAch' },
   more: { title: 'Más opciones', panel: 'panelMore' },
 };
@@ -265,8 +212,15 @@ function paintHomeRecord() {
 
 function paintHome() {
   paintHomeRecord();
-  $('homeAdvSaved').hidden = true;
-  $('homeAdvSaved').textContent = '';
+  const canCont = canContinueAdventure();
+  const sr = store.run;
+  if ($('homeAdvTitle')) $('homeAdvTitle').textContent = canCont ? 'Continuar aventura' : 'Aventura';
+  if ($('homeAdvSub')) $('homeAdvSub').hidden = canCont;
+  $('homeAdvSaved').hidden = !canCont;
+  $('homeAdvSaved').textContent = canCont
+    ? `${heroOf(sr.hero).name} · Nivel ${sr.level}/${MAX_LEVEL}` +
+      (sr.mode === 'p' ? ' · Práctica' : ` · ${sr.score.toLocaleString(numLocale())} pts`)
+    : '';
   paintDailyHome();
   paintAchBadge();
 }
@@ -280,6 +234,7 @@ function showView(view, { focus = false } = {}) {
   $('menuHome').hidden = !home;
   $('homeShortcuts').hidden = !home;
   $('menuHead').hidden = home;
+  $('bContinue').style.display = 'none';
   Object.entries(VIEWS).forEach(([k, v]) => {
     $(v.panel).hidden = k !== viewNow;
   });
@@ -301,6 +256,7 @@ setInterval(() => {
 document.querySelectorAll('#menuHome [data-view], #homeShortcuts [data-view]').forEach((b) => {
   b.onclick = () => showView(b.dataset.view, { focus: true });
 });
+if ($('tabAdv')) $('tabAdv').onclick = startAdventureDirect;
 if ($('tabDaily'))
   $('tabDaily').onclick = () => {
     $('menu').classList.remove('show');
@@ -334,13 +290,8 @@ $('menu').addEventListener('keydown', (e) => {
   $('menuBack').click();
 });
 export function openMenu(view = 'home') {
-  renderPaths();
   paintDailyHome();
-  const active = S.run && S.G && !S.G.done,
-    canCont = Number.isFinite(store.run?.level) && !active;
-  const b = $('bContinue');
-  b.style.display = canCont ? '' : 'none';
-  if (canCont) b.innerHTML = continueLabel(store.run);
+  const active = S.run && S.G && !S.G.done;
   $('bResume').style.display = active ? '' : 'none';
   showView(view);
   if (!active && !$('menu').classList.contains('show')) weatherForHome(); // el inicio sortea un clima tranquilo
@@ -354,21 +305,7 @@ $('bResume').onclick = () => {
   $('menu').classList.remove('show');
   Music.muffle(false);
 };
-$('bContinue').onclick = () => {
-  $('menu').classList.remove('show');
-  Music.muffle(false);
-  if (S.run && S.G && !S.G.done) return;
-  if (!Number.isFinite(store.run?.level) || !Number.isFinite(store.run?.seed)) {
-    store.run = null;
-    persist();
-    openMenu();
-    $('menu').classList.add('show');
-    return;
-  } // sin partida guardada válida no hay nada que continuar
-  setRun(restoreRun(store.run));
-  syncHero();
-  resumeAdventure();
-};
+$('bContinue').onclick = continueSavedAdventure;
 
 /* Selector de idioma (bajo el menú): inglés por defecto; el cambio es instantáneo y la música sigue sonando */
 const paintLang = () => {
@@ -382,7 +319,6 @@ document.querySelectorAll('.lang-btn').forEach((b) => {
 paintLang();
 document.addEventListener('langchange', () => {
   paintLang();
-  renderPaths(); // récords y niveles con el formato de números del idioma
   showView(viewNow);
   const sr = store.run;
   if ($('bContinue').style.display !== 'none' && sr) $('bContinue').innerHTML = continueLabel(sr);

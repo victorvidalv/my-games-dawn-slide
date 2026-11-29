@@ -53,9 +53,7 @@ export function renderLevelHud(run, G, heroId) {
   setMessage(
     run.daily
       ? `Tablero ${run.daily.index + 1}/${DAILY_TOTAL_BOARDS} · Mínimo ${G.opt} mov. · Quedan ${dailyRem} turnos`
-      : G.n === 1
-        ? 'Desliza los bloques y saca la llave roja ➜ Cada movimiento cuenta.'
-        : tipFor(G, heroId),
+      : '',
   );
 }
 
@@ -78,7 +76,7 @@ export function playKeyExit(G, { party = true } = {}) {
 }
 
 export const winMessage = (G, gain, heroId) =>
-  `${G.moves <= G.opt ? 'Perfecto · ' : ''}${gain.ember ? 'Brasa intacta · ' : ''}+${gain.total} puntos · ${HERO_TALK[heroId].win[G.n % 3]}`;
+  `${G.moves <= G.opt ? 'Perfecto · ' : ''}${gain.ember ? 'Llamarada ×2 · ' : ''}+${gain.total} puntos · ${HERO_TALK[heroId].win[G.n % 3]}`;
 
 /** Las piezas se apagan al perder la partida. */
 export const dimBoard = (G) =>

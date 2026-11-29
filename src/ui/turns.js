@@ -3,9 +3,7 @@ import { sfx, tone, vib } from '../audio/sound.js';
 import { $ } from '../dom.js';
 import { isLow, isWon, movesLeft } from '../engine/rules.js';
 import { S } from '../state.js';
-import { bonusTurns, flameOn } from '../game/heroes.js';
-import { fateBlocks } from '../game/fate.js';
-import { reserveState } from '../game/powers.js';
+import { flameOn } from '../game/heroes.js';
 import { burst } from './fx.js';
 import { freeRetry } from '../game/shop.js';
 
@@ -49,42 +47,19 @@ function announceLow(last) {
  * Contador de turnos: «Restan N» y, si compraste turnos, una tira de cristales de hielo (uno por turno comprado).
  * Los cristales están congelados hasta que superas el límite original; entonces se van derritiendo uno a uno.
  */
-/** Lía no tiene animación de poder: al entrar en su reserva aparece un aviso con brasas para que se note que se activó. */
-function liaToast(left) {
-  document.querySelectorAll('.power-toast').forEach((e) => e.remove());
-  const t = document.createElement('div');
-  t.className = 'power-toast';
-  t.setAttribute('role', 'status');
-  t.innerHTML = `<b>¡Brasa de Lía activada!</b><span>${left} turnos de reserva</span>`;
-  document.body.appendChild(t);
-  if (!reducedMotion()) {
-    const [x, y] = center($('meter'));
-    burst(x, y, 30, ['#f29f4b', '#ffcf6b', '#ff9a4a', '#fff'], 6);
-  }
-  vib([15, 25, 15]);
-  setTimeout(() => t.remove(), 2400);
-}
 export function renderTurns() {
   const G = S.G;
   const bought = G.bought || 0;
-  const reserve = bonusTurns(S.run.hero, G.opt, S.run.start, fateBlocks(S.run, 'power') || flameOn(S.run, G));
+  const flame = flameOn(S.run, G);
   const segment = $('liaReserve'),
     label = $('liaReserveLabel');
-  segment.hidden = label.hidden = !reserve;
-  if (reserve) {
-    const r = reserveState(G, reserve);
-    segment.style.left = `${(r.start / G.limit) * 100}%`;
-    segment.style.width = `${(reserve / G.limit) * 100}%`;
-    segment.setAttribute('aria-label', `Reserva de Lía: ${r.left} de ${reserve} turnos`);
-    label.textContent = `Brasa de Lía · ${r.left}/${reserve} turnos de reserva`;
-    label.classList.toggle('active', G.moves >= r.start && r.left > 0);
-    if (G.moves >= r.start && r.left > 0 && !G.reserveLit) {
-      G.reserveLit = true;
-      flash($('meter'), 'reserve-awaken', 800);
-      liaToast(r.left);
-      sfx.heroSig('lia');
-    }
-    if (G.moves < r.start) G.reserveLit = false;
+  segment.hidden = true;
+  label.hidden = !flame;
+  if (flame) {
+    label.textContent = 'Llamarada activa · ×2 puntaje base · Perfecto obligatorio';
+    label.classList.add('active');
+  } else {
+    label.classList.remove('active');
   }
   const { low, last } = lowState();
   $('meter').classList.toggle('low', low);

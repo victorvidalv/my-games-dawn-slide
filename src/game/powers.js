@@ -1,7 +1,7 @@
 import { encode, N } from '../engine/board.js';
 import { byPath } from '../engine/difficulty.js';
-import { fateBlocks, fatePowerShare, fatePowerUses } from './fate.js';
-import { LIA_FLAME_POINTS, bonusTurns, flameOn } from './heroes.js';
+import { fateBlocks, fatePowerShare, fatePowerUses, fateTotals } from './fate.js';
+import { flameOn } from './heroes.js';
 import { analyze, expand } from '../engine/solver.js';
 
 /** Jean rebobina ~33 % de los movimientos hechos, mínimo 3 (o todos si lleva menos). */
@@ -83,17 +83,20 @@ function powerUsed(run, G) {
   );
 }
 
-/** Llamarada de Lía: quema la reserva del tablero (solo antes de entrar en ella) a cambio de más puntos en él. */
+/** Llamarada pura de Lía: solo al inicio del tablero (0 mov.), apuesta todo el margen (límite = mínimo perfecto, sin pistas) por ×2 puntaje base. */
 function flameState(run, G) {
-  if (flameOn(run, G)) return { ok: false, reason: 'Llamarada encendida · sin reserva' };
-  const reserve = bonusTurns('lia', G.opt, run.start, false);
-  if (!reserve) return { ok: false, reason: 'Sin reserva que quemar' };
-  const { start } = reserveState(G, reserve);
-  if (G.moves >= start) return { ok: false, reason: 'Ya estás en tu reserva' };
+  if (flameOn(run, G)) return { ok: false, reason: 'Llamarada activa · perfecto obligatorio (×2)' };
+  if (run.flameFailedLevel === G.n) return { ok: false, reason: 'Apuesta perdida en este tablero' };
+  if (G.moves > 0) return { ok: false, reason: 'Solo al inicio del tablero (0 mov.)' };
+  const grace = fateTotals(run).liaSlack || 0;
+  const targetLimit = G.opt + grace;
   return {
     ok: true,
-    reserve,
-    reason: `+${Math.round(LIA_FLAME_POINTS * 100)} % de puntos · quemas ${reserve} turnos de reserva`,
+    targetLimit,
+    grace,
+    reason: grace
+      ? '×2 puntaje base · límite mínimo +1 (Eco) · sin pistas'
+      : '×2 puntaje base · perfecto obligatorio · sin pistas',
   };
 }
 
@@ -128,8 +131,9 @@ export function beginPower(run, G) {
   const state = powerState(run, G);
   if (!state.ok) return null;
   if (run.hero === 'lia') {
-    // La reserva sale del límite del tablero (lo guardado ya la trae): quedan los turnos base, las cartas y los comprados.
-    G.limit = Math.max(G.opt + 1 + (G.bought || 0), G.limit - state.reserve);
+    // Guarda el límite original por si cae y revive; fija el límite en el mínimo perfecto (+1 con Eco del poder).
+    G.preFlameLimit = G.limit;
+    G.limit = state.targetLimit;
     run.flameLevel = G.n;
     return { kind: 'flame', steps: [] };
   }

@@ -1,9 +1,10 @@
 import { Music, setTensionFx } from '../audio/music.js';
 import { $ } from '../dom.js';
 import { saveRun } from '../game/session.js';
-import { HEROES, canHint } from '../game/heroes.js';
+import { HEROES, canHint, flameBlocksHints } from '../game/heroes.js';
 import { reviveCost, reviveShare } from '../game/shop.js';
-import { S, haltBoard, heroOf, pathOf, persist, setBusy, store } from '../state.js';
+import { PATHS, S, haltBoard, heroOf, pathOf, pathUnlockReq, pathUnlocked, persist, setBusy, store } from '../state.js';
+import { pathMinRange, pathScoreMult } from '../engine/difficulty.js';
 import { acceptRescue } from '../game/run-logic.js';
 import { boardEl, layout, updateHud } from './board.js';
 import { powerState } from '../game/powers.js';
@@ -34,27 +35,75 @@ export function syncHero(id = S.run?.hero) {
   const h = heroOf(id);
   document.documentElement.style.setProperty('--hero-color', h.color);
 }
-export function chooseHero(start, mode) {
+export function chooseHero(start = 1, mode = 'c') {
   return new Promise((resolve) => {
     const modal = $('heroSelect'),
-      cards = $('heroCards');
+      cards = $('heroCards'),
+      mods = $('heroMods');
     let selected = heroOf(store.heroChoice || S.run?.hero).id;
-    $('heroPath').textContent = `${pathOf(start).n.toUpperCase()} · AVENTURA`;
+    let chosenStart = pathUnlocked(store, start) ? start : 1;
+    let detailsOpen = false;
     const render = () => {
       const h = heroOf(selected);
+      const p = pathOf(chosenStart);
+      $('heroPath').textContent = `${p.n.toUpperCase()} · AVENTURA`;
       modal.style.setProperty('--chosen', h.color);
       document.body.style.setProperty('--chosen', h.color); // tiñe el fondo animado compartido (54-world.css)
       cards.innerHTML = HEROES.map((v) => {
         const powerTag = HERO_POWER_TAG[v.id] || v.power;
-        return `<button class="hero-choice ${v.id === selected ? 'selected' : ''}" role="radio" aria-checked="${v.id === selected}" tabindex="${v.id === selected ? 0 : -1}" data-hero="${v.id}" style="--accent:${v.color}" aria-label="${v.name}: ${powerTag}"><img src="${v.id === selected ? outfitImg(v.id, 'act') : outfitImg(v.id, 'sel')}" alt="${v.name}, ${v.role}" width="640" height="853"><span class="hero-choice-name"><b>${v.name}</b><small class="hero-choice-power">${powerTag}</small></span><span class="hero-check" aria-hidden="true">✓</span></button>`;
+        return `<button class="hero-choice ${v.id === selected ? 'selected' : ''}" role="radio" aria-checked="${v.id === selected}" tabindex="${v.id === selected ? 0 : -1}" data-hero="${v.id}" style="--accent:${v.color}" aria-label="${v.name}: ${powerTag}"><img src="${v.id === selected ? outfitImg(v.id, 'act') : outfitImg(v.id, 'sel')}" alt="${v.name}, ${v.role}" width="640" height="853"><span class="hero-choice-name"><b>${v.name}</b><small class="hero-choice-power">${powerTag}</small></span></button>`;
       }).join('');
       // Traje épico o legendario puesto: su escena de poder detrás del retrato
       cards.querySelectorAll('.hero-choice').forEach((b) => mountOutfitFx(b.querySelector('img'), b.dataset.hero));
-      $('heroConfirm').textContent = 'Comenzar aventura ➜';
+      $('heroConfirm').textContent = 'Comenzar';
       const gift = giftOf(selected);
       const kit = $('heroKit');
-      if (kit)
-        kit.innerHTML = `<p class="hero-kit-style">${h.style}</p><ul><li><b><i aria-hidden="true">⚡ </i><span>${h.power}</span></b><span>${ACTIVE_POWER_GUIDE[selected].text}</span></li><li><b><i aria-hidden="true">🎁 </i><span>${gift.name}</span></b><span>${gift.label}</span></li></ul>`;
+      if (kit) {
+        kit.classList.toggle('is-open', detailsOpen);
+        kit.innerHTML =
+          `<button type="button" class="hero-kit-toggle" id="heroKitToggle" aria-expanded="${detailsOpen}">${detailsOpen ? 'Ocultar detalles ▴' : 'Ver detalles ▾'}</button>` +
+          `<ul class="hero-kit-details"${detailsOpen ? '' : ' hidden'}>` +
+          `<li class="is-power"><b><i aria-hidden="true">⚡ </i><span>Poder · ${h.power}</span></b><span>${h.powerDesc || ACTIVE_POWER_GUIDE[selected].text}</span></li>` +
+          `<li class="is-blessing"><b><i aria-hidden="true">✨ </i><span>Bendición · ${gift.name}</span></b><span>${gift.label}</span></li>` +
+          `<li class="is-pact"><b><i aria-hidden="true">🩸 </i><span>Pacto · ${h.pact.name}</span></b><span>${h.pact.label}</span></li>` +
+          `</ul>`;
+        const toggle = $('heroKitToggle');
+        if (toggle)
+          toggle.onclick = () => {
+            detailsOpen = !detailsOpen;
+            render();
+            $('heroKitToggle')?.focus();
+          };
+      }
+      if (mods) {
+        const showMods = pathUnlocked(store, 50);
+        mods.hidden = !showMods;
+        mods.innerHTML = showMods
+          ? PATHS.map((m) => {
+              const unlocked = pathUnlocked(store, m.s);
+              const on = m.s === chosenStart;
+              const [minLo, minHi] = pathMinRange(m.s);
+              const mult = pathScoreMult(m.s);
+              const multTxt = mult === 1 ? '×1' : `×${String(mult).replace('.', ',')}`;
+              const req = unlocked ? '' : pathUnlockReq(m.s);
+              return (
+                `<button type="button" class="hero-mod${on ? ' selected' : ''}${unlocked ? '' : ' locked'}" role="radio" aria-checked="${on}" aria-disabled="${!unlocked}" tabindex="${on ? 0 : -1}" data-start="${m.s}" style="--mc:${m.c}" title="${unlocked ? `${m.n}: ${minLo}–${minHi} mov. · ${multTxt} pts` : req}">` +
+                `<span class="hero-mod-top">${unlocked ? '' : `<i class="hero-mod-lock" aria-hidden="true">${icon('lock')}</i>`}<b>${m.n}</b>${unlocked ? `<strong>${multTxt}</strong>` : ''}</span>` +
+                (req ? `<span class="sr-only">${req}</span>` : '') +
+                `</button>`
+              );
+            }).join('')
+          : '';
+        mods.querySelectorAll('button').forEach((b) => {
+          b.onclick = () => {
+            const s = Number(b.dataset.start);
+            if (!pathUnlocked(store, s)) return;
+            chosenStart = s;
+            render();
+            mods.querySelector(`[data-start="${chosenStart}"]`)?.focus();
+          };
+        });
+      }
 
       cards.querySelectorAll('button').forEach(
         (b) =>
@@ -77,13 +126,25 @@ export function chooseHero(start, mode) {
         cards.querySelector(`[data-hero="${selected}"]`).focus();
         return true;
       }
+      if (mods && ['ArrowRight', 'ArrowLeft'].includes(e.key) && mods.contains(document.activeElement)) {
+        e.preventDefault();
+        const unlocked = PATHS.filter((m) => pathUnlocked(store, m.s)).map((m) => m.s);
+        if (unlocked.length > 1) {
+          const delta = e.key === 'ArrowRight' ? 1 : -1;
+          chosenStart = unlocked[(unlocked.indexOf(chosenStart) + delta + unlocked.length) % unlocked.length];
+          render();
+          mods.querySelector(`[data-start="${chosenStart}"]`)?.focus();
+        }
+        return true;
+      }
     };
     let close;
     $('heroCancel').onclick = () => close(null);
     $('heroConfirm').onclick = () => {
       store.heroChoice = selected;
+      store.pathChoice = chosenStart;
       persist();
-      close({ hero: selected });
+      close({ hero: selected, start: chosenStart });
     };
     render();
     close = openModal(modal, {
@@ -101,13 +162,17 @@ export function updateHeroHud() {
   const h = heroOf(),
     prac = S.run.mode === 'p';
   const status = powerState(S.run, S.G);
-  const hintsBlocked = fateBlocks(S.run, 'hints');
+  const hintsBlocked = fateBlocks(S.run, 'hints') || flameBlocksHints(S.run, S.G.n);
   $('hintN').textContent = prac ? '∞' : hintsBlocked ? '✕' : S.run.hints;
   $('bHint').setAttribute(
     'aria-label',
-    hintsBlocked ? 'Pistas bloqueadas por tu pacto Temerario.' : `Pista. ${S.run.hints} en reserva.`,
+    flameBlocksHints(S.run, S.G.n)
+      ? 'Pistas bloqueadas por Llamarada.'
+      : fateBlocks(S.run, 'hints')
+        ? 'Pistas bloqueadas por tu pacto Temerario.'
+        : `Pista. ${S.run.hints} en reserva.`,
   );
-  $('bHint').disabled = S.busy || !canHint(S.run, S.run.mode);
+  $('bHint').disabled = S.busy || !canHint(S.run, S.run.mode, S.G.n);
   $('bUndo').hidden = true;
   const button = $('bPower');
   button.hidden = false;
@@ -133,7 +198,7 @@ export function showRescue(kind = S.run?.rescue?.kind || 'lia') {
   $('rescueHero').alt = learn ? h.name : revive ? `${h.name} te da otra oportunidad` : 'Lía protege la aventura';
   $('rescueIcon').innerHTML = icon(learn ? 'undo' : revive ? 'flame' : 'heart');
   $('rescueTag').textContent = daily
-    ? 'RETO DIARIO · SIN PENALIZACIÓN'
+    ? 'DESAFÍO · SIN PENALIZACIÓN'
     : learn
       ? 'PRIMEROS PASOS · SIN PENALIZACIÓN'
       : revive

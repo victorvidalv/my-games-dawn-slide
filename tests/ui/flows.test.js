@@ -18,12 +18,13 @@ const savedRun = {
 };
 
 describe('interfaz: aventura', () => {
-  it('el selector une cada héroe con su don y su poder activo, sin elegir reliquia aparte', async () => {
+  it('el selector une cada héroe con su poder, bendición y pacto, más los modificadores de dificultad', async () => {
     const app = await bootApp();
     const started = app.session.startRun(1, 'c');
     expect(app.$('heroRelics')).toBeNull();
     expect(app.$('heroKit').textContent).toContain('Llamarada'); // Lía, la primera
     expect(app.$('heroKit').textContent).toContain('Medallón solar');
+    expect(app.$('heroKit').textContent).toContain('Ceniza impaciente');
     app.$('heroCards').querySelector('[data-hero="van"]').click();
     expect([...app.$('heroCards').querySelectorAll('.hero-choice-power')].map((el) => el.textContent)).toEqual([
       'Llamarada',
@@ -31,46 +32,57 @@ describe('interfaz: aventura', () => {
       'Ver destino',
     ]);
     expect(app.$('heroKit').textContent).toContain('Farol de pistas');
+    expect(app.$('heroKit').textContent).toContain('Tinta frágil');
     app.$('heroConfirm').click();
     await started;
     await untilPlayable(app, 1);
     const { run } = saved();
-    expect(run).toMatchObject({ hero: 'van', hints: 7 }); // 3 del camino + 4 del Farol
+    expect(run).toMatchObject({ hero: 'van', hints: 6 }); // 3 del camino + 3 del Farol
     expect(run).not.toHaveProperty('relic');
   });
 
-  it('desbloquea Aventura en orden: Normal → Difícil → Experto, solo al completar cada senda', async () => {
-    // Sin completar Normal (incluso si llegó al nivel 21 y perdió ahí): Difícil y Experto bloqueados
+  it('Aventura abre directo el selector de héroes y oculta modificadores hasta completar Normal', async () => {
+    // Sin completar Normal (incluso si llegó al nivel 21 y perdió ahí): el selector de dificultad queda oculto
     let app = await bootApp({ save: { paths: { c1: { level: 21, score: 5000, runs: 1 } } } });
     app.$('tabAdv').click();
-    const lockedCards = () => [...app.$('paths').querySelectorAll('.path')];
-    expect(lockedCards().map((el) => el.classList.contains('locked'))).toEqual([false, true, true]);
-    expect(app.$('paths').textContent).toContain('Completa Normal (21 niveles) para desbloquear');
-    expect(app.$('paths').textContent).toContain('Completa Difícil (21 niveles) para desbloquear');
-    // Tocar un camino bloqueado no abre el selector de héroe
-    lockedCards()[1].click();
-    expect(shown(app, 'heroSelect')).toBe(false);
+    await until(() => shown(app, 'heroSelect'));
+    expect(app.$('heroMods').hidden).toBe(true);
+    app.$('heroCancel').click();
 
-    // Al completar Normal (victoria en nivel 21): Difícil se desbloquea y Experto sigue bloqueado
+    // Al completar Normal (victoria en nivel 21): aparece el selector con Difícil abierto y Experto bloqueado
     app = await bootApp({ save: { stats: { paths: [1] } } });
     app.$('tabAdv').click();
-    expect(lockedCards().map((el) => el.classList.contains('locked'))).toEqual([false, false, true]);
+    await until(() => shown(app, 'heroSelect'));
+    expect(app.$('heroMods').hidden).toBe(false);
+    const modBtns = () => [...app.$('heroMods').querySelectorAll('.hero-mod')];
+    expect(modBtns().map((el) => el.classList.contains('locked'))).toEqual([false, false, true]);
+    expect(app.$('heroMods').textContent).toContain('Completa Difícil (21 niveles) para desbloquear');
+    // Tocar un modificador bloqueado no lo selecciona
+    modBtns()[2].click();
+    expect(modBtns()[0].classList.contains('selected')).toBe(true);
+    app.$('heroCancel').click();
 
     // Al completar Difícil: Experto también se desbloquea
     app = await bootApp({ save: { stats: { paths: [1, 50] } } });
     app.$('tabAdv').click();
-    expect(lockedCards().map((el) => el.classList.contains('locked'))).toEqual([false, false, false]);
+    await until(() => shown(app, 'heroSelect'));
+    expect(app.$('heroMods').hidden).toBe(false);
+    expect(modBtns().map((el) => el.classList.contains('locked'))).toEqual([false, false, false]);
   });
 
   it('lo que ya se jugó no se vuelve a cerrar: un guardado con récord en Difícil conserva su acceso', async () => {
     // Sin la victoria anotada (guardado de antes del bloqueo) pero con récord en Difícil: Difícil abierto, Experto no
     let app = await bootApp({ save: { paths: { c1: { level: 5, score: 100 }, c50: { level: 9, score: 0 } } } });
     app.$('tabAdv').click();
-    const locks = () => [...app.$('paths').querySelectorAll('.path')].map((el) => el.classList.contains('locked'));
+    await until(() => shown(app, 'heroSelect'));
+    const locks = () =>
+      [...app.$('heroMods').querySelectorAll('.hero-mod')].map((el) => el.classList.contains('locked'));
     expect(locks()).toEqual([false, false, true]);
+    app.$('heroCancel').click();
     // Con récord en Experto, Difícil y Experto están abiertos aunque no haya victorias anotadas
     app = await bootApp({ save: { paths: { c75: { level: 3, score: 0 } } } });
     app.$('tabAdv').click();
+    await until(() => shown(app, 'heroSelect'));
     expect(locks()).toEqual([false, false, false]);
   });
 
@@ -263,7 +275,7 @@ describe('interfaz: desafío diario', () => {
     const { dayNumber, emptyDaily } = await import('../../src/game/daily.js');
     const day = dayNumber();
     const app = await bootApp({ save: { daily: { ...emptyDaily(), bestCleared: 9 } } });
-    expect(app.$('homeDailySub').textContent).toBe('15 tableros · 152 turnos');
+    expect(app.$('homeDailySub').textContent).toBe('Atrévete a superar el desafío');
     expect(app.$('homeDailyRecord').hidden).toBe(false);
     expect(app.$('homeDailyBest').textContent).toBe('9/15');
 
@@ -272,9 +284,13 @@ describe('interfaz: desafío diario', () => {
     expect(app.$('homeDailyBest').textContent).toBe('9/15');
   });
 
-  it('entra directo en 1 clic, muestra 1/15 y 152 turnos, sin pistas ni reinicio, y salir no toca la aventura', async () => {
+  it('muestra panel de 152 movimientos al iniciar, muestra 1/15 y 152 turnos, sin pistas ni reinicio, y salir no toca la aventura', async () => {
     const app = await bootApp({ save: savedRun });
     app.$('tabDaily').click();
+    await until(() => shown(app, 'dailyIntro'));
+    expect(app.$('dailyIntroText').textContent).toContain('152 movimientos');
+    expect(app.$('dailyIntroText').textContent).toContain('150 movimientos');
+    app.$('dailyIntroGo').click();
     await untilPlayable(app, app.S.G?.n || 1);
     expect(document.body.classList.contains('daily-run')).toBe(true);
     expect(app.$('lvl').textContent).toBe('1/15');
@@ -292,6 +308,8 @@ describe('interfaz: desafío diario', () => {
   it('el menú de pausa ofrece «Rendirse» y termina el intento mostrando resultados', async () => {
     const app = await bootApp({ save: savedRun });
     app.$('tabDaily').click();
+    await until(() => shown(app, 'dailyIntro'));
+    app.$('dailyIntroGo').click();
     await untilPlayable(app, app.S.G?.n || 1);
     app.$('bMenu').click();
     expect(shown(app, 'pause')).toBe(true);
@@ -314,6 +332,8 @@ describe('interfaz: desafío diario', () => {
   it('sin tutoriales que interrumpan: el botón «?» late la primera vez y abre la ayuda', async () => {
     const app = await bootApp({ save: {} });
     app.$('tabDaily').click();
+    await until(() => shown(app, 'dailyIntro'));
+    app.$('dailyIntroGo').click();
     await until(() => app.S.G);
     expect(app.$('bHelp').classList.contains('help-new')).toBe(true);
     app.$('bHelp').click();

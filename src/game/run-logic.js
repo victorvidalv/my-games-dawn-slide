@@ -7,8 +7,9 @@ import { MAX_LEVEL } from '../engine/difficulty.js';
 import { encodeBoard, isValidState } from '../engine/board.js';
 import { analyze } from '../engine/solver.js';
 import { DAILY_REDO_REFUND, DAILY_TURN_BUDGET } from './daily.js';
-import { clearRewards } from './heroes.js';
+import { clearRewards, heroPactHints } from './heroes.js';
 import { giftOf } from './relics.js';
+import { bestAdventureRecord } from './save-merge.js';
 import { canPaidRevive, hasRevive, useFreeRetry, useRevive } from './shop.js';
 import { FATE_EVERY, FATE_PICKS, fateById, fateDeck, fatePerfectHints, nextStreak } from './fate.js';
 import { runRank } from './rank.js';
@@ -33,7 +34,7 @@ export function newAdventureRun({ seed, start, mode = 'c', hero, hints }) {
     undoUsedCount: 0,
     vanAwardedAt: 0,
     score: 0,
-    hints: (hints ?? 0) + (selected?.hints ?? 0), // el Farol se suma a las pistas del camino y a las de la racha diaria
+    hints: Math.max(0, (hints ?? 0) + (mode === 'p' ? 0 : heroPactHints(hero)) + (selected?.hints ?? 0)), // Bendición (Farol) y Pacto (Lía −1) sobre las pistas del modificador
     adj: 0,
     streak: 0,
     bestStreak: 0,
@@ -200,6 +201,7 @@ export function snapshotBoard(G) {
     start: G.start.slice(),
     opt: G.opt,
     limit: G.limit,
+    ...(G.preFlameLimit ? { preFlameLimit: G.preFlameLimit } : {}),
     bought: G.bought || 0,
     moves: G.moves,
     hist: copyRows(G.hist),
@@ -296,21 +298,27 @@ export function resolveFail(run, G, why) {
   return 'gameover';
 }
 
-/** Tras pagar el renacer el tablero vuelve a su inicio, sin los turnos comprados. */
-export function resetBoardForRevive(G) {
+/** Tras pagar el renacer el tablero vuelve a su inicio, sin los turnos comprados ni Llamarada activa. */
+export function resetBoardForRevive(G, run = null) {
+  const baseLimit = (G.preFlameLimit ?? G.limit) - (G.bought || 0);
+  delete G.preFlameLimit;
+  if (run && run.flameLevel === G.n) {
+    delete run.flameLevel;
+    run.flameFailedLevel = G.n;
+  }
   Object.assign(G, {
     pos: G.start.slice(),
     moves: 0,
     hist: [],
     done: false,
-    limit: G.limit - (G.bought || 0),
+    limit: baseLimit,
     bought: 0,
   });
 }
 
 /** Acepta un rescate (reintento, vida o poder de Lía): el tablero vuelve a empezar y el rescate se consume. */
 export function acceptRescue(run, G) {
-  resetBoardForRevive(G);
+  resetBoardForRevive(G, run);
   delete run.rescue;
 }
 
@@ -336,20 +344,23 @@ export function advanceRun(run, n) {
   delete run.pendingClear;
 }
 
-/** Actualiza el récord del camino (`paths[key]`). `final` cuenta la partida como terminada. */
+/** Actualiza el récord del camino (`paths[key]`) y marca `recBroken` contra la cuenta única global de Aventura. */
 export function updateBest(paths, key, run, { final = false, now = Date.now() } = {}) {
+  const prevGlobal = bestAdventureRecord(paths)?.score || 0;
   const r = paths[key] || (paths[key] = { score: 0, level: 0, runs: 0 });
+  if (run.mode === 'c' && run.score > prevGlobal) {
+    run.recBroken = true;
+  }
   if (run.mode === 'c' && run.score > r.score) {
     r.score = run.score;
     r.recordAt = now;
-    run.recBroken = true;
   }
   if (run.level > r.level) r.level = run.level;
   if (final) {
     r.runs++;
     // mejor rango del camino: solo cuenta al terminar la partida (a mitad de camino el porcentaje aún puede bajar)
     const rank = run.mode === 'c' ? runRank(run) : null;
-    if (rank.pct > (r.pct || 0)) r.pct = rank.pct;
+    if (rank && rank.pct > (r.pct || 0)) r.pct = rank.pct;
   }
   return r;
 }

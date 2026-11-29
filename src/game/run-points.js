@@ -1,51 +1,57 @@
-/* Puntos de una aventura: el puntaje del tablero con las cartas del destino, la Brasa intacta de Lía y la reliquia. */
+/* Puntos de una aventura: puntaje base (duplicado con Llamarada de Lía), cartas del destino, bendición/pacto de héroe y modificador de dificultad. */
+import { pathScoreMult } from '../engine/difficulty.js';
 import { gainFor } from '../engine/scoring.js';
 import { fateBlocks, fatePoints, fateRules, fateTotals } from './fate.js';
-import { LIA_FLAME_POINTS, LIA_INTACT_POINTS, bonusTurns, flameOn } from './heroes.js';
+import { LIA_FLAME_POINTS, flameOn, heroPact } from './heroes.js';
 import { relicPoints } from './relics.js';
 
-/** ¿Termina Lía el tablero `G` en `moves` movimientos sin entrar en su reserva? (con el poder encendido) */
-export function liaIntact(run, G, moves) {
-  if (run?.hero !== 'lia' || !G?.limit || fateBlocks(run, 'power')) return false;
-  if (flameOn(run, G)) return true; // la Llamarada quemó la reserva: no hay nada que tocar
-  const reserve = bonusTurns('lia', G.opt, run.start, false);
-  return moves <= G.limit - (G.bought || 0) - reserve + fateTotals(run).liaSlack; // Eco del poder: 1 turno de la reserva no la rompe
+/** Compatibilidad: indica si Lía completó el tablero con Llamarada activa. */
+export function liaIntact(run, G) {
+  return !!(run?.hero === 'lia' && G && !fateBlocks(run, 'power') && flameOn(run, G));
 }
 
-/**
- * Parte de la Brasa que conserva Lía (0-1): 1 si termina sin entrar en su reserva y baja en línea recta hasta 0 al gastarla
- * entera. Así quien usa un poco la reserva sigue cobrando casi toda la Brasa y el jugador perfecto (siempre en 1) no cambia.
- */
-export function emberShare(run, G, moves) {
-  if (run?.hero !== 'lia' || !G?.limit || fateBlocks(run, 'power')) return 0;
-  if (flameOn(run, G)) return 1;
-  const reserve = bonusTurns('lia', G.opt, run.start, false);
-  if (!reserve) return 0;
-  const free = G.limit - (G.bought || 0) - reserve + fateTotals(run).liaSlack; // movimientos que no tocan la reserva
-  return Math.max(0, Math.min(1, 1 - Math.max(0, moves - free) / reserve));
+/** Compatibilidad: 1 si Llamarada está activa en este tablero, 0 en caso contrario. */
+export function emberShare(run, G) {
+  return liaIntact(run, G) ? 1 : 0;
 }
 
-/** Tablero «puro» (Ascetismo): sin pista y sin poder (Lía: sin tocar la reserva). */
-export function boardPure(run, G, moves) {
+/** Tablero «puro» (Ascetismo): sin pista y sin usar un poder que ayude a resolver (Llamarada restringe, no ayuda). */
+export function boardPure(run, G) {
   if (!G || !Number.isFinite(G.n)) return false;
   if (run?.helpAt === G.n) return false;
-  if (run?.hero === 'lia') return fateBlocks(run, 'power') || liaIntact(run, G, moves);
+  if (run?.hero === 'lia') return true;
   return fateBlocks(run, 'power') || run?.powerUsedLevel !== G.n;
 }
 
 /**
- * Puntos de un tablero de mínimo `opt` resuelto en `moves`, con la racha, las cartas del destino, la Brasa intacta de Lía
- * (+18 % si no tocó la reserva; si la usa solo en parte, la parte que le queda) y la reliquia.
+ * Puntos de un tablero de mínimo `opt` resuelto en `moves`:
+ *  1. Puntaje base + perfecto + racha (`calcGain`).
+ *  2. Llamarada de Lía suma +100 % del puntaje base (×2 solo a los puntajes base, sin multiplicar cartas del destino).
+ *  3. Cartas del destino (`fatePoints`) y bono de Carga para Lía en Perfectos.
+ *  4. Bendición del héroe (`relicPoints`) y Pacto de puntaje del héroe (Jean −10 % global, Juth −10 % si usó pista).
+ *  5. Multiplicador del modificador de dificultad (`Estándar ×1`, `Difícil ×1,25`, `Experto ×1,55`).
  */
 export function runGain(run, moves, opt, streak, G = null) {
-  const board = G ? { ...G, pure: boardPure(run, G, moves) } : { opt };
-  const ember = G
-    ? (LIA_INTACT_POINTS + (fateTotals(run).liaEmber || 0)) * emberShare(run, G, moves) +
-      (flameOn(run, G) ? LIA_FLAME_POINTS : 0)
-    : 0; // Carga: +8 % más; Llamarada: bono aparte
-  const gain = gainFor(moves, opt, streak, { bonus: fatePoints(run, board) + ember, rules: fateRules(run) });
-  gain.ember = !!G && liaIntact(run, G, moves); // «Brasa intacta»: ni un turno de la reserva
-  gain.total = relicPoints(run, gain.total, !!G && run?.helpAt === G.n);
+  const board = G ? { ...G, pure: boardPure(run, G) } : { opt };
+  const perfect = moves <= opt;
+  const flame = !!G && flameOn(run, G) && !fateBlocks(run, 'power');
+  const flameBonus = flame ? LIA_FLAME_POINTS : 0;
+  const cargaPerfect = run?.hero === 'lia' && perfect && !fateBlocks(run, 'power') ? fateTotals(run).liaEmber || 0 : 0;
+  const gain = gainFor(moves, opt, streak, {
+    bonus: fatePoints(run, board) + flameBonus + cargaPerfect,
+    rules: fateRules(run),
+  });
+  gain.flame = flame;
+  gain.ember = flame;
+  const hinted = !!G && run?.helpAt === G.n;
+  gain.total = relicPoints(run, gain.total, { hinted, perfect });
+  const pact = run && !run.daily && run.mode !== 'p' ? heroPact(run.hero) : null;
+  if (pact) {
+    const pactShare = (pact.points || 0) + (hinted ? pact.hintedPoints || 0 : 0);
+    if (pactShare) gain.total = Math.max(0, gain.total + Math.round(gain.total * pactShare));
+  }
+  const modMult = run && !run.daily && run.mode !== 'p' ? pathScoreMult(run.start) : 1;
+  if (modMult !== 1) gain.total = Math.max(0, Math.round(gain.total * modMult));
   return gain;
 }
 

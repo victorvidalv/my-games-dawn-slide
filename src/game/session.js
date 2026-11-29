@@ -44,7 +44,7 @@ import {
 import { S, closeRun, gainNow, haltBoard, heroOf, persist, rkey, setBoard, setBusy, setRun, store } from '../state.js';
 import { playReviveEffect } from '../ui/turns.js';
 import { startCoach } from '../ui/coach.js';
-import { showDailyResult } from '../ui/daily.js';
+import { showDailyIntro, showDailyResult } from '../ui/daily.js';
 import { countStat, markStat, pauseAchievementToasts, raiseStat, updateStats } from '../ui/achievements.js';
 import { buildPieces, fitBoard, layout, updateHud } from '../ui/board.js';
 import {
@@ -116,20 +116,21 @@ export function recordBest(final) {
 }
 
 /* ---------- Inicio de partida ---------- */
-export async function startRun(start, mode, preset) {
+export async function startRun(start = 1, mode = 'c', preset) {
   mode = 'c';
   const picked = preset || (await chooseHero(start, mode));
   if (!picked) {
-    openMenu('adv');
+    openMenu('home');
     return;
   }
+  const chosenStart = picked.start ?? start ?? 1;
   if (S.run) recordBest(true); // si abandonas, lo logrado cuenta
-  const hints = startHintsFor(start) + streakHintBonus(store.daily, dayNumber(), start);
+  const hints = startHintsFor(chosenStart) + streakHintBonus(store.daily, dayNumber(), chosenStart);
   setBoard(null);
   setRun(
     newAdventureRun({
       seed: Math.floor(Math.random() * 2 ** 31),
-      start,
+      start: chosenStart,
       mode,
       hero: picked.hero,
       hints,
@@ -146,9 +147,17 @@ export async function startRun(start, mode, preset) {
 /** Entra directo al Desafío diario de hoy (15 tableros · 152 turnos), retomando si estaba en curso. */
 export async function startDaily(opts = {}) {
   const restart = typeof opts === 'object' && opts !== null ? !!opts.restart : false;
+  const skipIntro = typeof opts === 'object' && opts !== null ? !!opts.skipIntro : false;
   const c = challengeById(DAILY_CHALLENGE.id),
     day = dayNumber();
   const entry = dailyEntry(dailyProgress(store, c.id, day), challengeTargets(c), { restart });
+  if (!skipIntro && entry.index === 0 && entry.used === 0 && !entry.attempt) {
+    const go = await showDailyIntro();
+    if (!go) {
+      openMenu('home');
+      return;
+    }
+  }
   if (S.run && !S.run.daily && S.G && !S.G.done) saveRun();
   if (S.G) S.G.done = true;
   setBoard(null);
@@ -513,7 +522,7 @@ async function offerPaidRevive(why) {
   if (accepted) {
     const r = payRevive(S.run);
     if (r.ok) {
-      resetBoardForRevive(S.G);
+      resetBoardForRevive(S.G, S.run);
       showRevivedHud(S.run, S.G);
       saveRun();
       unlockBoard();

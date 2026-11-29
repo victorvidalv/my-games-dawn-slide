@@ -19,8 +19,8 @@ export const offerSize = (run) => FATE_OFFER_BY_HERO[run?.hero] ?? FATE_OFFER;
 /** Desde este nivel cuentan Gran tablero y Frenesí (los tableros grandes del final, igual en los tres caminos). */
 export const LATE_LEVEL = 12;
 export const FINAL_LEG_START = 19;
-/** Carga con Lía: puntos extra de la Brasa intacta (+18 % → +26 %). */
-export const LIA_CARGA_EMBER = 0.08;
+/** Carga con Lía: puntos extra en tableros Perfectos (+15 %). */
+export const LIA_CARGA_EMBER = 0.15;
 /** Límites de la suma de todas las cartas. */
 export const FATE_POINTS_RANGE = [-0.3, 0.9];
 export const FATE_TURNS_RANGE = [-2, 4];
@@ -119,7 +119,7 @@ export const FATE_CARDS = [
     id: 'carga',
     kind: 'blessing',
     name: 'Carga',
-    gain: 'Tu poder nunca descansa y +1 turno en cada tablero (Lía: además su Brasa intacta da +26 % en vez de +18 %)',
+    gain: 'Tu poder nunca descansa y +1 turno en cada tablero (Lía: además +15 % de puntos en Perfectos)',
     hue: ['#a77ee0', '#eee0ff'],
     fx: { powerShare: 1, powerTurns: 1, liaEmber: LIA_CARGA_EMBER },
   },
@@ -127,7 +127,7 @@ export const FATE_CARDS = [
     id: 'power-echo',
     kind: 'blessing',
     name: 'Eco del poder',
-    gain: '+1 uso de poder en cada tablero (Lía: la Brasa sigue intacta aunque gastes 1 turno de su reserva)',
+    gain: '+1 uso de poder en cada tablero (Lía: +1 turno de gracia durante Llamarada)',
     hue: ['#c26fd1', '#f7dcff'],
     fx: { lastPower: 1, liaSlack: 1 },
   },
