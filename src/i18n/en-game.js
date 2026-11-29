@@ -25,6 +25,22 @@ export const EN_GAME = {
   'Ejecuta movimientos óptimos': 'Plays optimal moves',
   'Una vez por tablero, las runas mueven las piezas hacia la salida, cerca de un cuarto de los pasos que faltan (nunca el último). Consume turnos y requiere al menos cuatro pasos pendientes.':
     'Once per board, the runes move the pieces toward the exit, about a quarter of the steps left (never the last one). It uses turns and needs at least four steps left.',
+  Llamarada: 'Flare',
+  'Apuesta tu reserva por más puntos': 'Bet your reserve for more points',
+  'Apostadora: puntúa más que nadie si no falla': 'Gambler: scores higher than anyone if she doesn’t slip',
+  'Pasiva: cada tablero te da turnos de reserva (alrededor de un tercio del mínimo; algo menos en los caminos difíciles) y, si terminas sin tocarlos, la Brasa intacta suma puntos. Activa: una vez por tablero, antes de entrar en la reserva, enciende la Llamarada: la quemas entera a cambio de más puntos en ese tablero. Don: Medallón solar, más puntos en todos los tableros.':
+    'Passive: every board gives you reserve turns (about a third of the minimum; a little less on the harder paths) and, if you finish without touching them, Intact Ember adds points. Active: once per board, before entering the reserve, light the Flare: you burn the whole reserve in exchange for more points on that board. Gift: Sun Medallion, more points on every board.',
+  'Táctico: el más seguro para llegar al final': 'Tactician: the safest way to reach the end',
+  'Activa: una vez por tablero (dos en los tableros largos), devuelve las piezas y los turnos cerca de un tercio de tus movimientos (mínimo tres). Si llevas menos, regresas al inicio. Don: Reloj de arena, más turnos en todos los tableros.':
+    'Active: once per board (twice on long boards), it puts the pieces and turns back about a third of your moves (at least three). If you have made fewer, you return to the start. Gift: Hourglass, more turns on every board.',
+  'Estratega: pistas de sobra y runas que trazan el camino': 'Strategist: plenty of hints and runes that trace the way',
+  'Activa: una vez por tablero, las runas mueven las piezas hacia la salida, cerca de un cuarto de los pasos que faltan (nunca el último). Consume turnos y requiere al menos cuatro pasos pendientes. Don: Farol de pistas, pistas extra y más puntos en los tableros sin pedirlas.':
+    'Active: once per board, the runes move the pieces toward the exit, about a quarter of the steps left (never the last one). It uses turns and needs at least four steps left. Gift: Hint Lantern, extra hints and more points on boards where you don’t use them.',
+  'Llamarada encendida · sin reserva': 'Flare lit · no reserve',
+  'Sin reserva que quemar': 'No reserve to burn',
+  'Ya estás en tu reserva': 'You are already in your reserve',
+  'Llamarada encendida: sin reserva y con más puntos en este tablero.':
+    'Flare lit: no reserve and more points on this board.',
   Hero: 'Hero',
 
   /* caminos heroicos */

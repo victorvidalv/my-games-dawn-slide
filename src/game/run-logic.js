@@ -8,7 +8,7 @@ import { encodeBoard, isValidState } from '../engine/board.js';
 import { analyze } from '../engine/solver.js';
 import { DAILY_REDO_REFUND, DAILY_TURN_BUDGET } from './daily.js';
 import { clearRewards } from './heroes.js';
-import { relicFor } from './relics.js';
+import { giftOf } from './relics.js';
 import { canPaidRevive, hasRevive, useFreeRetry, useRevive } from './shop.js';
 import { FATE_EVERY, FATE_PICKS, fateById, fateDeck, fatePerfectHints, nextStreak } from './fate.js';
 import { runRank } from './rank.js';
@@ -17,15 +17,14 @@ import { nextAdj } from './run-points.js';
 const copyRows = (rows) => rows.map((p) => p.slice());
 
 /** Partida nueva de aventura (siempre desde el nivel 1). */
-export function newAdventureRun({ seed, start, mode = 'c', hero, hints, relic }) {
-  const selected = relicFor({ mode, relic });
+export function newAdventureRun({ seed, start, mode = 'c', hero, hints }) {
+  const selected = mode === 'p' ? undefined : giftOf(hero); // el don de cada héroe viene de serie (no se guarda: sale del héroe)
   return {
     seed,
     level: 1,
     start,
     mode,
     hero,
-    ...(selected && { relic: selected.id }),
     lifeUsed: false,
     revive: 0,
     revivesBought: 0,

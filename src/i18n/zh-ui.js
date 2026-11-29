@@ -680,6 +680,14 @@ export const ZH_UI = {
     '已保存的进度、纪录、成就、自定义内容和教程都将被永久删除，此操作无法撤销。',
   'Sí, borrar todo': '确认全部清除',
   'Puzle de bloques roguelite con tres héroes y 21 niveles.': '包含三位英雄与 21 关的肉鸽滑块解谜游戏。',
+  'Poder activo · Llamarada': '主动技能 · 烈焰',
+  'Usa el botón Poder antes de entrar en tu reserva para quemarla: ese tablero da más puntos, pero sin turnos de reserva (1 vez por tablero).':
+    '在进入储备之前点击“技能”按钮即可烧掉储备：该棋盘得分更高，但没有储备步数（每关限用 1 次）。',
+  'Máximo con tu héroe: {n} pts (mejores cartas, con todo perfecto).':
+    '你的英雄的最高分：{n} 分（最佳卡牌，全部完美）。',
+  '+1 turno en cada tablero': '每个棋盘 +1 步',
+  '+4 pistas al empezar y +5 % de puntos en tableros sin pista': '开局 +4 次提示，不用提示的棋盘 +5% 分数',
+  'Juega con los dones de {n} héroes distintos': '使用 {n} 位不同英雄的天赋',
   'PODER ACTIVO': '主动技能',
   'Poder activo · Rebobinar': '主动技能 · 回溯',
   'Poder activo · Trazar destino': '主动技能 · 命运轨迹',

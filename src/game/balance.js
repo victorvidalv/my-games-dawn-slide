@@ -1,7 +1,7 @@
 import { mulberry32, hash32 } from '../engine/rng.js';
 import { curve, moveLimit, rateAt, startHintsFor, MAX_LEVEL } from '../engine/difficulty.js';
 import { baseScore, calcGain } from '../engine/scoring.js';
-import { hintEvery, CITY_EVERY, bonusTurns, LIA_INTACT_POINTS } from './heroes.js';
+import { hintEvery, CITY_EVERY, bonusTurns, LIA_FLAME_POINTS, LIA_INTACT_POINTS } from './heroes.js';
 import { MAX_REVIVES, REVIVE_SHARE } from './shop.js';
 import {
   FATE_EVERY,
@@ -18,7 +18,7 @@ import {
   pickFate,
   echoBoard,
 } from './fate.js';
-import { RELICS } from './relics.js';
+import { RELICS, giftOf } from './relics.js';
 import { levelPlan } from './mechanics.js';
 import { nextAdj } from './run-points.js';
 import { DAILY_REDO_REFUND, DAILY_TARGETS, DAILY_TURN_BUDGET } from './daily.js';
@@ -35,6 +35,8 @@ import { rewindCount, DESTINY_SHARE, JUTH_MIN_REMAINING, destinyCount, powerRead
  * Modelo de equilibrio: simula miles de partidas de jugadores de distinta habilidad para medir cómo se comportan la dificultad
  * de cada camino, los poderes de los héroes, las cartas del destino y la tienda.
  */
+/** Esperanza de errores por tablero por debajo de la cual el jugador simulado enciende la Llamarada. */
+const FLAME_RISK = 0.2;
 const MODEL = {
   err: 0.07,
   notice: 0.7, // probabilidad de darte cuenta de que un movimiento fue un error y deshacerlo enseguida
@@ -60,14 +62,18 @@ export function playBoard(
   const noPower = !!ft?.noPower;
   const noHints = !!ft?.noHints;
   const fateExtra = fate ? fateTurns(fate, simBoard(level, d)) : 0;
-  const reserve =
+  const nominal =
     powers.liaTurns && hero === 'lia'
       ? Math.max(1, Math.round(d * powers.liaTurns))
       : bonusTurns(hero, d, start, noPower);
-  let limit = Math.max(d + 1, moveLimit(d, start, level) + reserve + fateExtra + extraTurns);
-  let powerUsed = false;
   const need = d;
   const err = Math.min(0.85, (1 - skill) * MODEL.err * MODEL.errScale * (1 + need / 25));
+  // Llamarada de Lía: quema la reserva por más puntos si espera no fallar (pocos errores esperados en el tablero).
+  const flame =
+    hero === 'lia' && !noPower && nominal > 0 && !powers.noFlame && err * need <= (powers.flameRisk ?? FLAME_RISK);
+  const reserve = flame ? 0 : nominal;
+  let limit = Math.max(d + 1, moveLimit(d, start, level) + reserve + fateExtra + extraTurns);
+  let powerUsed = false;
   let moves = 0;
   let h = hints;
   const ready = !noPower && powerReady(level, start, hero, ft?.powerShare || 0); // a veces el poder descansa
@@ -121,8 +127,9 @@ export function playBoard(
     boughtHints: 0,
     extra: 0,
     powerUsed,
-    intact,
-    emberShare,
+    intact: intact || flame,
+    emberShare: flame ? 1 : emberShare,
+    flame,
   };
 }
 
@@ -194,7 +201,7 @@ function scoreValue(card, hero, city, have = []) {
 /**
  * Simula UNA partida de 21 niveles.
  * `fate`: tamaño de la oferta (3) o false. `pick`: 'survival' | 'score' | 'random'. `force`: ids de carta que toma si se ofrecen.
- * `relic`: id de reliquia (sun, purse, lantern). Con cartas, al caer usa los revivir de Fénix (cuesta 33 % de los puntos).
+ * `relic`: id del don (sun, purse, lantern); sin indicarlo, el del héroe (`null` = ninguno). Con cartas, al caer usa los revivir de Fénix (cuesta 33 % de los puntos).
  */
 export function simulateRun({
   hero,
@@ -207,13 +214,13 @@ export function simulateRun({
   fate = false,
   pick = 'survival',
   force = [],
-  relic = null,
+  relic,
   grant = null,
   bonusHints = 0,
 }) {
   const rng = mulberry32(seed);
   const pickRng = mulberry32(hash32(seed, 0x5eed));
-  const rel = RELICS.find((r) => r.id === relic) || null;
+  const rel = relic === undefined ? (giftOf(hero) ?? null) : RELICS.find((r) => r.id === relic) || null;
   const fateRun = fate ? { mode: 'c', hero, start, seed, score: 0, hints: 0, fate: [], fatePicked: 0 } : null;
   const deck = fate ? fateDeck(seed) : null;
   let hints = startHintsFor(start) + (rel?.hints || 0) + bonusHints; // bonusHints: pistas que regala el Desafío diario
@@ -294,7 +301,10 @@ export function simulateRun({
     const pure = !usedHint && (noPow || (hero === 'lia' ? res.intact : !res.powerUsed));
     const G = { ...simBoard(level, d), pure };
     const gain = calcGain(res.moves, d, streak, fateRun ? fateRules(fateRun) : undefined);
-    const ember = !noPow && !powers.noEmber ? (LIA_INTACT_POINTS + (ft?.liaEmber || 0)) * res.emberShare : 0;
+    const ember =
+      !noPow && !powers.noEmber
+        ? (LIA_INTACT_POINTS + (ft?.liaEmber || 0)) * res.emberShare + (res.flame ? LIA_FLAME_POINTS : 0)
+        : 0;
     let total = gain.total + Math.round(gain.total * ((fateRun ? fatePoints({ ...fateRun, hints }, G) : 0) + ember));
     total += Math.round(total * ((rel?.points || 0) + (usedHint ? 0 : rel?.cleanPoints || 0)));
     score += total;

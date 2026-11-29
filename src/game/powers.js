@@ -1,6 +1,7 @@
 import { encode, N } from '../engine/board.js';
 import { byPath } from '../engine/difficulty.js';
 import { fateBlocks, fatePowerShare, fatePowerUses } from './fate.js';
+import { LIA_FLAME_POINTS, bonusTurns, flameOn } from './heroes.js';
 import { analyze, expand } from '../engine/solver.js';
 
 /** Jean rebobina ~33 % de los movimientos hechos, mínimo 3 (o todos si lleva menos). */
@@ -23,6 +24,7 @@ export const POWER_READY_SHARE = {
   van: { 1: 1, 50: 0.75, 75: 0.75 },
 };
 export const powerReady = (level = 1, start = 1, hero = 'jean', extra = 0) => {
+  if (hero === 'lia') return true; // la Llamarada es una apuesta con riesgo: no necesita descansar
   const k = Math.min(1, byPath(POWER_READY_SHARE[hero] || POWER_READY_SHARE.jean, start) + extra);
   return level <= 1 || Math.floor(level * k + 1e-9) > Math.floor((level - 1) * k + 1e-9);
 };
@@ -81,10 +83,24 @@ function powerUsed(run, G) {
   );
 }
 
+/** Llamarada de Lía: quema la reserva del tablero (solo antes de entrar en ella) a cambio de más puntos en él. */
+function flameState(run, G) {
+  if (flameOn(run, G)) return { ok: false, reason: 'Llamarada encendida · sin reserva' };
+  const reserve = bonusTurns('lia', G.opt, run.start, false);
+  if (!reserve) return { ok: false, reason: 'Sin reserva que quemar' };
+  const { start } = reserveState(G, reserve);
+  if (G.moves >= start) return { ok: false, reason: 'Ya estás en tu reserva' };
+  return {
+    ok: true,
+    reserve,
+    reason: `+${Math.round(LIA_FLAME_POINTS * 100)} % de puntos · quemas ${reserve} turnos de reserva`,
+  };
+}
+
 export function powerState(run, G) {
   if (!run || !G || G.done) return { ok: false, reason: 'Sin tablero' };
   if (fateBlocks(run, 'power')) return { ok: false, reason: 'Apagado por tu Juramento' };
-  if (run.hero === 'lia') return { ok: false, reason: 'Reserva automática' };
+  if (run.hero === 'lia') return flameState(run, G);
   if (powerUsed(run, G)) return { ok: false, reason: 'Usado · próximo tablero' };
   if (!powerReady(G.n, run.start, run.hero, fatePowerShare(run)))
     return { ok: false, reason: 'Descansa · listo en el próximo tablero' };
@@ -111,6 +127,12 @@ export function powerState(run, G) {
 export function beginPower(run, G) {
   const state = powerState(run, G);
   if (!state.ok) return null;
+  if (run.hero === 'lia') {
+    // La reserva sale del límite del tablero (lo guardado ya la trae): quedan los turnos base, las cartas y los comprados.
+    G.limit = Math.max(G.opt + 1 + (G.bought || 0), G.limit - state.reserve);
+    run.flameLevel = G.n;
+    return { kind: 'flame', steps: [] };
+  }
   run.powerUsedCount = run.powerUsedLevel === G.n ? (run.powerUsedCount || 1) + 1 : 1;
   run.powerUsedLevel = G.n;
   return run.hero === 'jean'

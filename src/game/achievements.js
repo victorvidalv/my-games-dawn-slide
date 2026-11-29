@@ -7,6 +7,7 @@
 import { CHALLENGES, maxLevelReached } from './daily.js';
 import { PLAN } from './unlock-plan.js';
 import { OUTFITS, RARITY, RARITY_ORDER, REWARDS } from './reward-data.js';
+import { relicFor } from './relics.js';
 
 export { OUTFITS, RARITY, RARITY_ORDER, REWARDS };
 
@@ -213,9 +214,9 @@ const HERO_BITS = ['lia', 'jean', 'van'];
 const RELIC_BITS = ['sun', 'purse', 'lantern'];
 const GRADE_VALUE = { C: 1, B: 2, A: 3, S: 4, 'S+': 5 };
 
-/** Al empezar una aventura: anota la reliquia (para «Relicario»). */
+/** Al empezar una aventura: anota el don del héroe (para «Relicario»; ids heredados de las reliquias). */
 export function adventureStartStats(store, run) {
-  return flagStat(store, 'relicsSeen', RELIC_BITS.indexOf(run?.relic));
+  return flagStat(store, 'relicsSeen', RELIC_BITS.indexOf(relicFor(run)?.id));
 }
 
 /**
@@ -494,7 +495,7 @@ export const UNLOCK_TEXT = {
   maxPactsWin: (n) => `Completa una aventura llevando ${n} Pactos`,
   cleanRun: () => 'Completa una aventura sin usar ninguna pista',
   oathWin: () => 'Completa una aventura con el Pacto Juramento',
-  relicsSeenCount: (n) => `Usa ${n} reliquias distintas`,
+  relicsSeenCount: (n) => `Juega con los dones de ${n} héroes distintos`,
   challenge250Won: () => 'Completa el tablero 15 del Desafío',
 };
 export const unlockText = (stat, goal) => UNLOCK_TEXT[stat]?.(goal) || '';

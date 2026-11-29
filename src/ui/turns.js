@@ -3,7 +3,7 @@ import { sfx, tone, vib } from '../audio/sound.js';
 import { $ } from '../dom.js';
 import { isLow, isWon, movesLeft } from '../engine/rules.js';
 import { S } from '../state.js';
-import { bonusTurns } from '../game/heroes.js';
+import { bonusTurns, flameOn } from '../game/heroes.js';
 import { fateBlocks } from '../game/fate.js';
 import { reserveState } from '../game/powers.js';
 import { burst } from './fx.js';
@@ -67,7 +67,7 @@ function liaToast(left) {
 export function renderTurns() {
   const G = S.G;
   const bought = G.bought || 0;
-  const reserve = bonusTurns(S.run.hero, G.opt, S.run.start, fateBlocks(S.run, 'power'));
+  const reserve = bonusTurns(S.run.hero, G.opt, S.run.start, fateBlocks(S.run, 'power') || flameOn(S.run, G));
   const segment = $('liaReserve'),
     label = $('liaReserveLabel');
   segment.hidden = label.hidden = !reserve;

@@ -58,10 +58,18 @@ const snapshot = {
 };
 
 describe('enlaces de transferencia v4 (con las cartas del destino)', () => {
-  it.each(['sun', 'purse', 'lantern'])('transfiere la reliquia %s con las pistas restantes', (relic) => {
-    const link = exportSaveLink({ ...snapshot, run: { ...run, relic, hints: 4 } });
-    expect(new TextEncoder().encode(link).length).toBeLessThan(QR_MAX_BYTES);
-    expect(readSaveLink(link, now).run).toMatchObject({ relic, hints: 4 });
+  it.each(['sun', 'purse', 'lantern'])(
+    'conserva la reliquia %s de una partida antigua con las pistas restantes',
+    (relic) => {
+      const link = exportSaveLink({ ...snapshot, run: { ...run, relic, hints: 4 } });
+      expect(new TextEncoder().encode(link).length).toBeLessThan(QR_MAX_BYTES);
+      expect(readSaveLink(link, now).run).toMatchObject({ relic, hints: 4 });
+    },
+  );
+
+  it('las partidas nuevas no guardan reliquia: el don sale del héroe', () => {
+    const link = exportSaveLink({ ...snapshot, run: { ...run, hints: 4 } });
+    expect(readSaveLink(link, now).run).not.toHaveProperty('relic');
   });
 
   it('transfiere el mejor rango (porcentaje) de cada camino y lo combina con el máximo', () => {

@@ -133,7 +133,6 @@ export async function startRun(start, mode, preset) {
       mode,
       hero: picked.hero,
       hints,
-      relic: picked.relic,
     }),
   );
   markStat('heroes', picked.hero);

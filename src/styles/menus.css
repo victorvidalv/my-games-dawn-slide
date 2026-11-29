@@ -1612,70 +1612,40 @@
   #heroSelect .hero-choice.selected {
     transform: translateY(-4px);
   }
-  .hero-relics legend {
-    margin-bottom: 3px;
-  }
-  .hero-relics {
-    border: 0;
-    min-width: 0;
-    padding: 0;
+  .hero-kit {
     margin: 9px 0 0;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1.5px solid color-mix(in srgb, var(--chosen, #ffd25a) 50%, rgba(255, 255, 255, 0.14));
+    background: rgba(14, 17, 32, 0.84);
+    text-align: left;
   }
-  .relic-options {
+  .hero-kit-style {
+    margin: 0 0 5px;
+    font: 800 12px/1.25 var(--font-ui);
+    color: color-mix(in srgb, var(--chosen, #ffd25a) 75%, #fff);
+  }
+  .hero-kit ul {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .relic-option {
-    position: relative;
-    cursor: pointer;
-  }
-  .relic-option input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-  }
-  .relic-card {
-    display: grid;
-    justify-items: center;
-    align-content: start;
-    min-height: 100%;
-    text-align: center;
-  }
-  .relic-card b,
-  .relic-card small {
+  .hero-kit li > b {
     display: block;
+    font: 750 12px/1.2 var(--font-ui);
     color: #fff0cf;
-    font: 750 clamp(10px, 2.8vw, 13px)/1.2 var(--font-ui);
   }
-  .relic-card small {
-    margin-top: 2px;
-    color: #d3ccbc;
-    font-size: 10px;
-  }
-  .relic-art {
-    --relic-y: 0%;
+  .hero-kit li > span {
     display: block;
-    width: clamp(35px, 11vw, 54px);
-    aspect-ratio: 1;
-    background: url('/imagenes/reliquias-heroes.webp') var(--relic-x) var(--relic-y) / 300% 200% no-repeat;
-  }
-  .relic-option input:checked + .relic-card .relic-art {
-    --relic-y: 100%;
-  }
-  .relic-option input:focus-visible + .relic-card {
-    outline: 2px solid #fff2ba;
-    outline-offset: 2px;
+    font: 500 11px/1.3 var(--font-ui);
+    color: #d3ccbc;
   }
   @media (min-width: 721px) {
-    .relic-card {
-      grid-template-columns: auto minmax(0, 1fr);
-      justify-items: start;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 10px;
-      text-align: left;
+    .hero-kit ul {
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
   }
   #heroSelect .hero-selector-actions #heroCancel {
@@ -1800,17 +1770,12 @@
     #heroSelect .hero-choice.selected {
       transform: none;
     }
-    .hero-relics {
+    .hero-kit {
       margin-top: 5px;
+      padding: 5px 8px;
     }
-    .relic-card {
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      gap: 4px;
-      padding: 3px 4px;
-    }
-    .relic-art {
-      width: 32px;
+    .hero-kit li > span {
+      font-size: 10px;
     }
     #heroSelect .hero-selector-actions {
       margin-top: 6px;
@@ -2837,36 +2802,20 @@
       0 0 0 1.5px var(--accent),
       0 10px 22px rgba(8, 9, 18, 0.48);
   }
-  #heroSelect .relic-options {
-    gap: clamp(7px, 1.4vw, 12px);
-  }
-  .relic-card {
-    border: 1.5px solid var(--mp-border);
-    border-radius: 12px;
-    background: rgba(24, 30, 56, 0.84);
-    box-shadow: none;
-    padding: clamp(6px, 1.2vw, 10px) clamp(6px, 1.2vw, 12px);
-  }
   @media (min-width: 640px) {
     #heroSelect .hero-choice-power {
       font-size: 12.5px;
     }
-    #heroSelect .relic-card b {
+    .hero-kit li > b {
       font-size: 14px;
     }
-    #heroSelect .relic-card small {
+    .hero-kit li > span {
       font-size: 12px;
-      line-height: 1.3;
     }
     #heroSelect .hero-selector-actions button {
       min-height: 48px;
       font-size: 15px;
     }
-  }
-  .relic-option input:checked + .relic-card {
-    border-color: var(--mp-gold);
-    background: rgba(54, 42, 78, 0.94);
-    box-shadow: 0 0 0 1px rgba(216, 171, 82, 0.45);
   }
   @media (max-aspect-ratio: 13/10) {
     #menu[data-view='home'] .lang-switch {

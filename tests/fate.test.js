@@ -39,6 +39,7 @@ import special from '../src/data/special.json';
 
 const run = (fate = [], extra = {}) => ({
   hero: 'jean',
+  relic: 'none', // sin don de héroe: estas pruebas miden las cartas solas
   mode: 'c',
   start: 1,
   level: 11,
@@ -194,11 +195,11 @@ describe('efectos acumulativos', () => {
     expect(fatePoints(run(['ascetismo']), { opt: 10, n: 5 })).toBe(0);
     expect(fatePoints(run(['ascetismo']), { opt: 10, n: 5, pure: true })).toBeCloseTo(0.2);
   });
-  it('el puntaje del tablero suma las cartas al bono y después la reliquia', () => {
+  it('el puntaje del tablero suma las cartas al bono y después el don del héroe', () => {
     const base = calcGain(12, 10, 2).total;
     expect(runGain(run(), 12, 10, 2).total).toBe(base);
     expect(runGain(run(['fortuna']), 12, 10, 2).total).toBe(base + Math.round(base * 0.12));
-    const withSun = runGain(run(['fortuna'], { relic: 'sun' }), 12, 10, 2).total;
+    const withSun = runGain(run(['fortuna'], { hero: 'lia', relic: undefined }), 12, 10, 2).total;
     expect(withSun).toBe(Math.round(runGain(run(['fortuna']), 12, 10, 2).total * 1.15));
   });
   it('Destello, Racha larga, Racha firme y Vidrio cambian las reglas del puntaje', () => {
@@ -229,16 +230,16 @@ describe('efectos acumulativos', () => {
     expect(fateTurns(run(['ceniza-tibia']), { ...plain, n: 7 })).toBe(1);
     expect(fateTurns(run(['ceniza-tibia']), { ...plain, n: 8 })).toBe(0);
   });
-  it('el límite real del tablero incluye las cartas y el Reloj de arena, y nunca baja de mínimo + 1', () => {
+  it('el límite real del tablero incluye las cartas y el Reloj de arena de Jean, y nunca baja de mínimo + 1', () => {
     const banks = { levels: levelBank.ratings, special };
     const base = buildAdventureLevel({ ...run(), level: 14, adj: 0 }, banks);
     const more = buildAdventureLevel({ ...run(['respiro']), level: 14, adj: 0 }, banks);
-    const hourglass = buildAdventureLevel({ ...run([], { relic: 'purse' }), level: 14, adj: 0 }, banks);
+    const hourglass = buildAdventureLevel({ ...run([], { relic: undefined }), level: 14, adj: 0 }, banks);
     const less = buildAdventureLevel({ ...run(['cuerda-floja']), level: 14, adj: 0 }, banks);
     expect(more.pieces).toEqual(base.pieces);
     expect(base.limit).toBe(moveLimit(base.opt, 1, 14));
     expect(more.limit).toBe(base.limit + 2);
-    expect(hourglass.limit).toBe(base.limit + 2);
+    expect(hourglass.limit).toBe(base.limit + 1);
     expect(less.limit).toBe(Math.max(base.opt + 1, base.limit - 2));
     const saved = { ...more, level: 14, limit: more.limit + 4, bought: 4 };
     const resumed = buildAdventureLevel({ ...run(['respiro']), level: 14, board: saved }, {});
@@ -297,7 +298,7 @@ describe('pactos: beneficio con costo', () => {
     expect(fatePoints(run(['lucidez'], { hints: 4 }), { n: 5, opt: 10 })).toBeCloseTo(0.2, 5);
     expect(fatePoints(run(['lucidez'], { hints: 10 }), { n: 5, opt: 10 })).toBeCloseTo(0.3, 5);
     expect(fatePoints(run(['lucidez', 'temerario'], { hints: 4 }), { n: 5, opt: 10 })).toBeCloseTo(0.5, 5);
-    const r = newAdventureRun({ seed: 77, start: 1, mode: 'c', hero: 'lia', hints: 3, relic: 'sun' });
+    const r = newAdventureRun({ seed: 77, start: 1, mode: 'c', hero: 'lia', hints: 3 });
     const first = fateOffer(r, 1).map((c) => c.id);
     expect(canRerollFate(r, 1)).toBe(true);
     const second = rerollFate(r, 1).map((c) => c.id);

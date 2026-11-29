@@ -719,6 +719,15 @@ export const EN_UI = {
   'Sí, borrar todo': 'Yes, delete all',
   'Puzle de bloques roguelite con tres héroes y 21 niveles.':
     'Roguelite sliding-block puzzle with three heroes and 21 levels.',
+  'Poder activo · Llamarada': 'Active power · Flare',
+  'Usa el botón Poder antes de entrar en tu reserva para quemarla: ese tablero da más puntos, pero sin turnos de reserva (1 vez por tablero).':
+    'Press the Power button before entering your reserve to burn it: that board gives more points, but with no reserve turns (once per board).',
+  'Máximo con tu héroe: {n} pts (mejores cartas, con todo perfecto).':
+    'Maximum with your hero: {n} pts (best cards, everything perfect).',
+  '+1 turno en cada tablero': '+1 turn on every board',
+  '+4 pistas al empezar y +5 % de puntos en tableros sin pista':
+    '+4 hints at the start and +5% score on boards without a hint',
+  'Juega con los dones de {n} héroes distintos': 'Play with the gifts of {n} different heroes',
   'PODER ACTIVO': 'ACTIVE POWER',
   'Poder activo · Rebobinar': 'Active power · Rewind',
   'Poder activo · Trazar destino': 'Active power · Trace destiny',

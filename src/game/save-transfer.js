@@ -247,7 +247,7 @@ export function exportSaveLink(store = {}) {
   const level = !run?.daily && run?.mode !== 'p' ? bounded(run?.level, MAX_LEVEL) : 0;
   write(level);
   if (level) {
-    const relic = relicFor(run);
+    const relic = run.relic ? relicFor(run) : undefined; // solo las partidas antiguas con otra reliquia la guardan; las nuevas la sacan del héroe
     const pending = run.pendingClear?.level === level;
     const flags = {
       lifeUsed: run.lifeUsed,

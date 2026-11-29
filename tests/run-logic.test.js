@@ -1,6 +1,8 @@
 import { RANK_MINS, maxScoreFor, perfectRunScore, runRank } from '../src/game/rank.js';
 import { MAX_SCORE } from '../src/game/rank-max.js';
 import { describe, expect, it } from 'vitest';
+import { runGain, liaIntact, emberShare } from '../src/game/run-points.js';
+import { relicFor } from '../src/game/relics.js';
 import { decodeBoard } from '../src/engine/board.js';
 import { FATE_CARDS } from '../src/game/fate.js';
 import {
@@ -60,12 +62,12 @@ const adventure = (over = {}) => ({
 
 describe('crear partidas', () => {
   it('la aventura empieza sin puntos, en el nivel 1 y con las pistas dadas', () => {
-    const run = newAdventureRun({ seed: 7, start: 50, hero: 'van', hints: 4 });
+    const run = newAdventureRun({ seed: 7, start: 50, hero: 'jean', hints: 4 });
     expect(run).toMatchObject({
       seed: 7,
       start: 50,
       mode: 'c',
-      hero: 'van',
+      hero: 'jean',
       level: 1,
       firstLevel: 1,
       score: 0,
@@ -78,11 +80,25 @@ describe('crear partidas', () => {
     expect(run.fateDeck).toHaveLength(FATE_CARDS.length);
   });
 
-  it('el Farol suma sus pistas a las del camino y la racha diaria (no las reemplaza)', () => {
-    // 3 del camino + 15 de una racha de 7 días + 3 del Farol
-    expect(newAdventureRun({ seed: 7, start: 1, hero: 'lia', hints: 18, relic: 'lantern' }).hints).toBe(21);
-    expect(newAdventureRun({ seed: 7, start: 75, hero: 'lia', hints: 2, relic: 'lantern' }).hints).toBe(5);
-    expect(newAdventureRun({ seed: 7, start: 1, hero: 'lia', hints: 18, relic: 'sun' }).hints).toBe(18);
+  it('el Farol de Juth suma sus pistas a las del camino y la racha diaria (no las reemplaza)', () => {
+    // 3 del camino + 15 de una racha de 7 días + 4 del Farol
+    expect(newAdventureRun({ seed: 7, start: 1, hero: 'van', hints: 18 }).hints).toBe(22);
+    expect(newAdventureRun({ seed: 7, start: 75, hero: 'van', hints: 2 }).hints).toBe(6);
+    expect(newAdventureRun({ seed: 7, start: 1, hero: 'lia', hints: 18 }).hints).toBe(18);
+    expect(newAdventureRun({ seed: 7, start: 1, hero: 'jean', hints: 18 }).hints).toBe(18);
+  });
+
+  it('cada héroe lleva su don de serie y la partida no guarda reliquia aparte', () => {
+    for (const [hero, id] of [
+      ['lia', 'sun'],
+      ['jean', 'purse'],
+      ['van', 'lantern'],
+    ]) {
+      const run = newAdventureRun({ seed: 7, start: 1, hero, hints: 3 });
+      expect(run).not.toHaveProperty('relic');
+      expect(relicFor(run)?.id).toBe(id);
+    }
+    expect(relicFor(newAdventureRun({ seed: 7, start: 1, mode: 'p', hero: 'lia', hints: 3 }))).toBeUndefined();
   });
 
   it('el reto diario no tiene héroe, ni vidas, ni cartas del destino', () => {
@@ -325,8 +341,7 @@ describe('rescates, movimientos y partidas guardadas', () => {
   });
 
   it('el rango de partida (S+, S, A, B, C) es el porcentaje del máximo de su dificultad', () => {
-    const grade = (start, pct) =>
-      runRank({ start, relic: 'sun', score: Math.ceil((maxScoreFor(start) * pct) / 100) }).grade;
+    const grade = (start, pct) => runRank({ start, score: Math.ceil((maxScoreFor(start) * pct) / 100) }).grade;
     for (const start of [1, 50, 75]) {
       const m = RANK_MINS[start];
       expect(grade(start, 100)).toBe('S+');
@@ -359,8 +374,8 @@ describe('rescates, movimientos y partidas guardadas', () => {
 
   it('el máximo guardado coincide con jugar perfecto su mejor combinación', () => {
     for (const start of [1, 50, 75]) {
-      const { score, hero, relic, cards } = MAX_SCORE[start];
-      expect(perfectRunScore({ hero, start, relic, cards })).toBe(score);
+      const { score, hero, cards } = MAX_SCORE[start];
+      expect(perfectRunScore({ hero, start, cards })).toBe(score);
     }
     expect(maxScoreFor(1)).toBeLessThan(maxScoreFor(50));
     expect(maxScoreFor(50)).toBeLessThan(maxScoreFor(75));
@@ -369,33 +384,30 @@ describe('rescates, movimientos y partidas guardadas', () => {
   it('el máximo cuenta la dificultad adaptativa: un jugador perfecto no puede pasar del 100 %', () => {
     // sin ella, una partida perfecta superaba el «máximo» (los tableros reales son 1-2 movimientos más largos)
     for (const start of [1, 50, 75]) {
-      const { hero, relic, cards } = MAX_SCORE[start];
-      expect(perfectRunScore({ hero, start, relic, cards, adaptive: false })).toBeLessThan(maxScoreFor(start));
+      const { hero, cards } = MAX_SCORE[start];
+      expect(perfectRunScore({ hero, start, cards, adaptive: false })).toBeLessThan(maxScoreFor(start));
     }
   });
 
   it('el máximo de cada héroe también coincide con jugar perfecto con él', () => {
     for (const start of [1, 50, 75])
-      for (const [hero, { score, relic, cards }] of Object.entries(MAX_SCORE[start].byHero))
-        expect(perfectRunScore({ hero, start, relic, cards }), `camino ${start}, ${hero}`).toBe(score);
+      for (const [hero, { score, cards }] of Object.entries(MAX_SCORE[start].byHero))
+        expect(perfectRunScore({ hero, start, cards }), `camino ${start}, ${hero}`).toBe(score);
   });
 
-  it('un jugador perfecto puede llegar a S+ con cualquier héroe y reliquia (el máximo se ajusta a ambos)', () => {
+  it('un jugador perfecto puede llegar a S+ con cualquier héroe (cada uno se mide contra su máximo)', () => {
     for (const start of [1, 50, 75])
-      for (const [hero, { cards }] of Object.entries(MAX_SCORE[start].byHero))
-        for (const relic of ['sun', 'purse', 'lantern']) {
-          const score = perfectRunScore({ hero, start, relic, cards });
-          expect(runRank({ start, relic, hero, score }).grade, `camino ${start}, ${hero}, ${relic}`).toBe('S+');
-        }
-    expect(maxScoreFor(1, 'purse')).toBeLessThan(maxScoreFor(1, 'sun'));
-    expect(maxScoreFor(1, 'sun')).toBe(maxScoreFor(1));
-    expect(maxScoreFor(1, 'sun', 'jean')).toBeLessThan(maxScoreFor(1, 'sun', 'lia'));
+      for (const [hero, { cards }] of Object.entries(MAX_SCORE[start].byHero)) {
+        const score = perfectRunScore({ hero, start, cards });
+        expect(runRank({ start, hero, score }).grade, `camino ${start}, ${hero}`).toBe('S+');
+      }
+    expect(maxScoreFor(1, 'jean')).toBeLessThan(maxScoreFor(1, 'lia')); // Lía, con la Llamarada, llega más alto
+    expect(maxScoreFor(1, 'lia')).toBe(maxScoreFor(1));
   });
 
   it('las ayudas y las cartas al azar no superan el máximo de la dificultad', () => {
     for (const hero of ['lia', 'jean', 'van'])
-      for (const relic of ['sun', 'purse', 'lantern'])
-        expect(perfectRunScore({ hero, start: 50, relic, cards: [] })).toBeLessThan(maxScoreFor(50));
+      expect(perfectRunScore({ hero, start: 50, cards: [] })).toBeLessThan(maxScoreFor(50, hero));
   });
 
   it('cuenta los perfectos y la mejor racha al ganar tableros', () => {
@@ -450,5 +462,26 @@ describe('rescates, movimientos y partidas guardadas', () => {
     expect(run.pendingClear).toEqual({ level: 12 });
     expect(run.board).toEqual({ level: 12 });
     expect(run.fatePicked).toBe(3); // la carta del tramo 4 sigue pendiente
+  });
+});
+
+describe('Llamarada de Lía en los puntos', () => {
+  const lia = (extra = {}) => ({ hero: 'lia', mode: 'c', start: 1, relic: 'none', fate: [], hints: 0, ...extra });
+  const G = { n: 6, opt: 10, limit: 20, bought: 0, pieces: [] };
+  it('sin Llamarada y sin tocar la reserva da la Brasa intacta; con ella suma además el bono de la Llamarada', () => {
+    const plain = runGain(lia(), 10, 10, 0, G);
+    const lit = runGain(lia({ flameLevel: 6 }), 10, 10, 0, G);
+    expect(plain.ember).toBe(true);
+    expect(lit.ember).toBe(true);
+    expect(lit.total).toBeGreaterThan(plain.total);
+  });
+  it('quemada la reserva la Brasa cuenta entera aunque se use todo el límite', () => {
+    const lit = lia({ flameLevel: 6 });
+    expect(liaIntact(lit, { ...G, limit: 17 }, 17)).toBe(true);
+    expect(emberShare(lit, { ...G, limit: 17 }, 17)).toBe(1);
+    expect(emberShare(lia(), G, 20)).toBe(0); // sin Llamarada, gastar la reserva entera apaga la Brasa
+  });
+  it('la Llamarada de un tablero no pasa al siguiente', () => {
+    expect(liaIntact(lia({ flameLevel: 5 }), { ...G, limit: 17 }, 17)).toBe(false);
   });
 });

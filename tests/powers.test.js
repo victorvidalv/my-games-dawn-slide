@@ -130,3 +130,52 @@ describe('reserva de Lía antes de los turnos comprados', () => {
     expect(reserveState(G, 3).left).toBe(0);
   });
 });
+
+describe('Lía: Llamarada (poder activo)', () => {
+  const lia = (extra = {}) => ({ hero: 'lia', mode: 'c', start: 1, hints: 4, score: 0, fate: [], ...extra });
+  const board = (extra = {}) => ({ n: 8, opt: 10, moves: 0, limit: 20, bought: 0, pos: [0], hist: [], ...extra });
+  // Normal: reserva = 34 % de 10 = 3 turnos
+
+  it('antes de usar la reserva está lista y dice qué cuesta y qué da', () => {
+    const state = powerState(lia(), board());
+    expect(state).toMatchObject({ ok: true, reserve: 3 });
+    expect(state.reason).toContain('30 %');
+    expect(state.reason).toContain('3 turnos');
+  });
+
+  it('quema la reserva del límite y se enciende solo en ese tablero', () => {
+    const r = lia(),
+      G = board();
+    expect(beginPower(r, G)).toEqual({ kind: 'flame', steps: [] });
+    expect(G.limit).toBe(17);
+    expect(r.flameLevel).toBe(8);
+    expect(powerState(r, G).ok).toBe(false);
+    expect(beginPower(r, G)).toBeNull();
+    expect(G.limit).toBe(17);
+    expect(powerState(r, { ...board({ n: 9 }) }).ok).toBe(true); // el siguiente tablero vuelve a estar listo
+    const loaded = JSON.parse(JSON.stringify(r));
+    expect(powerState(loaded, G).ok).toBe(false); // guardar y cargar no la recarga
+  });
+
+  it('conserva los turnos comprados y nunca deja el límite por debajo de mínimo + 1', () => {
+    const r = lia(),
+      G = board({ limit: 22, bought: 2 });
+    beginPower(r, G);
+    expect(G.limit).toBe(19); // 22 − 3 de reserva; los 2 comprados siguen dentro
+    const tight = board({ limit: 11 });
+    beginPower(lia(), tight);
+    expect(tight.limit).toBe(11); // máx(mínimo + 1, 11 − 3)
+  });
+
+  it('solo antes de entrar en la reserva', () => {
+    const r = lia();
+    expect(powerState(r, board({ moves: 16 })).ok).toBe(true); // reserva = turnos 17-20
+    expect(powerState(r, board({ moves: 17 })).ok).toBe(false);
+    expect(powerState(r, board({ moves: 17 })).reason).toContain('reserva');
+  });
+
+  it('un Juramento (poder apagado) o un camino sin reserva la desactivan', () => {
+    expect(powerState({ ...lia(), fate: ['juramento'] }, board()).ok).toBe(false);
+    expect(powerState(lia(), board({ opt: 1 })).ok).toBe(true); // reserva mínima de 1 turno
+  });
+});

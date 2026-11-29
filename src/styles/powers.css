@@ -22,6 +22,17 @@
     background: #352c43;
     border-color: #d1b2ec66;
   }
+  #bPower[data-hero='lia'] {
+    --power: #f29f4b;
+    background: #4a3321;
+    border-color: #f29f4b66;
+  }
+  .power-on.flame::before {
+    border-color: #ffcf6b;
+    box-shadow:
+      0 0 26px #f29f4b,
+      inset 0 0 26px #f29f4baa;
+  }
   #bPower > span {
     display: flex;
     flex-direction: column;

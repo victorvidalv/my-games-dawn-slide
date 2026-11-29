@@ -20,8 +20,12 @@ function pulse(piece, colors) {
 }
 
 /** Colores del hechizo; sus halos se preparan en un momento libre para que la descarga (160 chispas) no se trabe. */
-const SPELL = { van: ['#d1b2ec', '#ecd7ff', '#fff'], jean: ['#a5c8ed', '#d8eaff', '#fff'] };
-warmMotes([...new Set([...SPELL.van, ...SPELL.jean])]);
+const SPELL = {
+  van: ['#d1b2ec', '#ecd7ff', '#fff'],
+  jean: ['#a5c8ed', '#d8eaff', '#fff'],
+  lia: ['#f29f4b', '#ffcf6b', '#fff'],
+};
+warmMotes([...new Set(Object.values(SPELL).flat())]);
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -38,18 +42,18 @@ export async function activatePower() {
     h = heroOf();
   const reduced = reducedMotion();
   const board = $('board');
-  const name = action.kind === 'rewind' ? 'Rebobinar' : 'Trazar destino';
+  const name = { rewind: 'Rebobinar', destiny: 'Trazar destino', flame: 'Llamarada' }[action.kind];
   setBusy(true);
   countStat('powersUsed');
   saveRun();
   updateHud();
   board.classList.add('power-on', 'jolt', action.kind);
-  if (!reduced) motes(0, 0, 60, SPELL[h.id === 'van' ? 'van' : 'jean'], 5, board.getBoundingClientRect());
+  if (!reduced) motes(0, 0, 60, SPELL[h.id] || SPELL.jean, 5, board.getBoundingClientRect());
   board.dataset.hero = h.id;
   board.setAttribute('aria-busy', 'true');
   // Sin introducción: el poder actúa de inmediato. Cada pieza movida lleva su borde de poder y un golpe seco.
   const up = action.kind !== 'rewind';
-  const spellColors = SPELL[h.id === 'van' ? 'van' : 'jean'];
+  const spellColors = SPELL[h.id] || SPELL.jean;
   vib([30, 25, 60]);
   try {
     for (let n = 0; n < action.steps.length; n++) {
@@ -83,12 +87,15 @@ export async function activatePower() {
       }
     }
     if (S.G === G && S.run === run && !G.done) {
-      $('msg').textContent = `${name} usado. Se renueva en el próximo tablero.`;
+      $('msg').textContent =
+        action.kind === 'flame'
+          ? 'Llamarada encendida: sin reserva y con más puntos en este tablero.'
+          : `${name} usado. Se renueva en el próximo tablero.`;
       sfx.powerEnd(up);
       await wait(reduced ? 40 : 200);
     }
   } finally {
-    board.classList.remove('power-on', 'jolt', 'wave', 'rewind', 'destiny');
+    board.classList.remove('power-on', 'jolt', 'wave', 'rewind', 'destiny', 'flame');
     delete board.dataset.hero;
     board.removeAttribute('aria-busy');
     G.els.forEach((el) => el.classList.remove('power-piece'));

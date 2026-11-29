@@ -1,12 +1,13 @@
 /* Puntos de una aventura: el puntaje del tablero con las cartas del destino, la Brasa intacta de Lía y la reliquia. */
 import { gainFor } from '../engine/scoring.js';
 import { fateBlocks, fatePoints, fateRules, fateTotals } from './fate.js';
-import { LIA_INTACT_POINTS, bonusTurns } from './heroes.js';
+import { LIA_FLAME_POINTS, LIA_INTACT_POINTS, bonusTurns, flameOn } from './heroes.js';
 import { relicPoints } from './relics.js';
 
 /** ¿Termina Lía el tablero `G` en `moves` movimientos sin entrar en su reserva? (con el poder encendido) */
 export function liaIntact(run, G, moves) {
   if (run?.hero !== 'lia' || !G?.limit || fateBlocks(run, 'power')) return false;
+  if (flameOn(run, G)) return true; // la Llamarada quemó la reserva: no hay nada que tocar
   const reserve = bonusTurns('lia', G.opt, run.start, false);
   return moves <= G.limit - (G.bought || 0) - reserve + fateTotals(run).liaSlack; // Eco del poder: 1 turno de la reserva no la rompe
 }
@@ -17,6 +18,7 @@ export function liaIntact(run, G, moves) {
  */
 export function emberShare(run, G, moves) {
   if (run?.hero !== 'lia' || !G?.limit || fateBlocks(run, 'power')) return 0;
+  if (flameOn(run, G)) return 1;
   const reserve = bonusTurns('lia', G.opt, run.start, false);
   if (!reserve) return 0;
   const free = G.limit - (G.bought || 0) - reserve + fateTotals(run).liaSlack; // movimientos que no tocan la reserva
@@ -37,7 +39,10 @@ export function boardPure(run, G, moves) {
  */
 export function runGain(run, moves, opt, streak, G = null) {
   const board = G ? { ...G, pure: boardPure(run, G, moves) } : { opt };
-  const ember = G ? (LIA_INTACT_POINTS + (fateTotals(run).liaEmber || 0)) * emberShare(run, G, moves) : 0; // Carga: +8 % más
+  const ember = G
+    ? (LIA_INTACT_POINTS + (fateTotals(run).liaEmber || 0)) * emberShare(run, G, moves) +
+      (flameOn(run, G) ? LIA_FLAME_POINTS : 0)
+    : 0; // Carga: +8 % más; Llamarada: bono aparte
   const gain = gainFor(moves, opt, streak, { bonus: fatePoints(run, board) + ember, rules: fateRules(run) });
   gain.ember = !!G && liaIntact(run, G, moves); // «Brasa intacta»: ni un turno de la reserva
   gain.total = relicPoints(run, gain.total, !!G && run?.helpAt === G.n);

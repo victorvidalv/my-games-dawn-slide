@@ -13,10 +13,11 @@ export const HEROES = [
     role: 'Portadora de la Brasa',
     icon: 'heart',
     color: '#f29f4b',
-    power: 'Turnos de reserva',
-    short: 'Más turnos en cada tablero',
+    power: 'Llamarada',
+    short: 'Apuesta tu reserva por más puntos',
+    style: 'Apostadora: puntúa más que nadie si no falla',
     detail:
-      'Cada tablero te da turnos extra (alrededor de un tercio del mínimo; algo menos en los caminos difíciles) para perdonar errores. Si terminas sin tocarlos, la Brasa intacta te da puntos extra.',
+      'Pasiva: cada tablero te da turnos de reserva (alrededor de un tercio del mínimo; algo menos en los caminos difíciles) y, si terminas sin tocarlos, la Brasa intacta suma puntos. Activa: una vez por tablero, antes de entrar en la reserva, enciende la Llamarada: la quemas entera a cambio de más puntos en ese tablero. Don: Medallón solar, más puntos en todos los tableros.',
     quote: '«Incluso la ceniza recuerda el calor.»',
   },
   {
@@ -27,8 +28,9 @@ export const HEROES = [
     color: '#6cb4ff',
     power: 'Rebobinar',
     short: 'Retrocede varios movimientos',
+    style: 'Táctico: el más seguro para llegar al final',
     detail:
-      'Una vez por tablero (dos en los tableros largos), devuelve las piezas y los turnos cerca de un tercio de tus movimientos (mínimo tres). Si llevas menos, regresas al inicio.',
+      'Activa: una vez por tablero (dos en los tableros largos), devuelve las piezas y los turnos cerca de un tercio de tus movimientos (mínimo tres). Si llevas menos, regresas al inicio. Don: Reloj de arena, más turnos en todos los tableros.',
     quote: '«Todo error deja una grieta por donde volver.»',
   },
   {
@@ -39,8 +41,9 @@ export const HEROES = [
     color: '#b580ff',
     power: 'Trazar destino',
     short: 'Ejecuta movimientos óptimos',
+    style: 'Estratega: pistas de sobra y runas que trazan el camino',
     detail:
-      'Una vez por tablero, las runas mueven las piezas hacia la salida, cerca de un cuarto de los pasos que faltan (nunca el último). Consume turnos y requiere al menos cuatro pasos pendientes.',
+      'Activa: una vez por tablero, las runas mueven las piezas hacia la salida, cerca de un cuarto de los pasos que faltan (nunca el último). Consume turnos y requiere al menos cuatro pasos pendientes. Don: Farol de pistas, pistas extra y más puntos en los tableros sin pedirlas.',
     quote: '«Lo que no se nombra sigue buscando salida.»',
   },
 ];
@@ -60,10 +63,14 @@ const isPractice = (mode) => mode === 'p';
  * Reserva: +34 % del mínimo de movimientos del tablero en Normal, +23 % en Difícil y +21 % en Experto.
  * Calibrado con `node scripts/analyze-balance.mjs` junto con las cartas del destino y la Brasa intacta.
  */
-const LIA_TURNS_SHARE = { 1: 0.34, 50: 0.23, 75: 0.21 };
+const LIA_TURNS_SHARE = { 1: 0.34, 50: 0.25, 75: 0.24 };
 const LIA_MIN_TURNS = 1;
 /** Brasa intacta: +18 % de puntos en el tablero si Lía lo termina sin entrar en su reserva. */
 export const LIA_INTACT_POINTS = 0.18;
+/** Llamarada (poder activo de Lía): quema la reserva del tablero (antes de entrar en ella) y cobra la Brasa entera más este bono. */
+export const LIA_FLAME_POINTS = 0.3;
+/** ¿Tiene Lía la Llamarada encendida en el tablero `G`? (`run.flameLevel` = nivel donde la encendió). */
+export const flameOn = (run, G) => run?.hero === 'lia' && !!G && run.flameLevel === G.n;
 
 /** Turnos extra que da el héroe sobre el límite base (solo Lía): una parte del mínimo `opt` del tablero según el camino. `off` = poder apagado (Juramento). */
 export const bonusTurns = (heroId, opt, start = 1, off = false) => {

@@ -23,6 +23,21 @@ export const ZH_GAME = {
   'Ejecuta movimientos óptimos': '自动走出最优步',
   'Una vez por tablero, las runas mueven las piezas hacia la salida, cerca de un cuarto de los pasos que faltan (nunca el último). Consume turnos y requiere al menos cuatro pasos pendientes.':
     '每关一次，符文会把方块朝出口移动，大约走完剩余步数的四分之一（不会走最后一步）。会消耗步数，并且至少要还剩四步。',
+  Llamarada: '烈焰',
+  'Apuesta tu reserva por más puntos': '押上储备，换取更多分数',
+  'Apostadora: puntúa más que nadie si no falla': '赌徒：只要不失手，得分无人能及',
+  'Pasiva: cada tablero te da turnos de reserva (alrededor de un tercio del mínimo; algo menos en los caminos difíciles) y, si terminas sin tocarlos, la Brasa intacta suma puntos. Activa: una vez por tablero, antes de entrar en la reserva, enciende la Llamarada: la quemas entera a cambio de más puntos en ese tablero. Don: Medallón solar, más puntos en todos los tableros.':
+    '被动：每个棋盘都会给你储备步数（约为最少步数的三分之一；困难路线稍少），若完全不动用，「余烬完好」会加分。主动：每关一次，在进入储备之前点燃烈焰，烧掉全部储备，换取该棋盘更多分数。天赋：太阳徽章，每个棋盘都有额外分数。',
+  'Táctico: el más seguro para llegar al final': '战术家：最稳妥地走到终点',
+  'Activa: una vez por tablero (dos en los tableros largos), devuelve las piezas y los turnos cerca de un tercio de tus movimientos (mínimo tres). Si llevas menos, regresas al inicio. Don: Reloj de arena, más turnos en todos los tableros.':
+    '主动：每关一次（长棋盘两次），把方块和步数退回大约三分之一（至少三步）。如果走的步数更少，就回到开局。天赋：沙漏，每个棋盘都有更多步数。',
+  'Estratega: pistas de sobra y runas que trazan el camino': '策士：提示充足，符文为你指路',
+  'Activa: una vez por tablero, las runas mueven las piezas hacia la salida, cerca de un cuarto de los pasos que faltan (nunca el último). Consume turnos y requiere al menos cuatro pasos pendientes. Don: Farol de pistas, pistas extra y más puntos en los tableros sin pedirlas.':
+    '主动：每关一次，符文会把方块朝出口移动，大约走完剩余步数的四分之一（不会走最后一步）。会消耗步数，并且至少要还剩四步。天赋：提示提灯，额外提示，且不使用提示的棋盘得分更高。',
+  'Llamarada encendida · sin reserva': '烈焰已点燃 · 无储备',
+  'Sin reserva que quemar': '没有可烧的储备',
+  'Ya estás en tu reserva': '你已进入储备',
+  'Llamarada encendida: sin reserva y con más puntos en este tablero.': '烈焰已点燃：本关没有储备，但得分更高。',
   Hero: '英雄',
   '+{p} de puntos': '分数 +{p}',
   'Las rocas no se mueven ni se pueden empujar. Rodéalas para abrirle camino a la llave roja.':

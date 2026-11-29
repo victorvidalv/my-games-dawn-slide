@@ -31,7 +31,7 @@ function renderBuildSummary(el, snapshot) {
   const cards = fateCards(snapshot);
   const chips = [
     `<span class="build-chip is-hero">${icon(h.icon)}<b>${h.name}</b></span>`,
-    ...(r ? [`<span class="build-chip is-relic">${icon('trophy')}<b>${r.name}</b></span>`] : []),
+    ...(r ? [`<span class="build-chip is-relic">${icon('trophy')}<b>${r.name}</b></span>`] : []), // el don del héroe
   ].join('');
   const cardsHtml = cards.length
     ? `<ul class="build-cards">${cards
@@ -53,7 +53,7 @@ function renderRankScale(el, snapshot) {
   const nf = new Intl.NumberFormat(numLocale());
   const score = snapshot.score || 0;
   const g = runRank(snapshot);
-  const blocks = rankScale(snapshot.start, snapshot.relic ?? null, snapshot.hero);
+  const blocks = rankScale(snapshot.start, snapshot.hero);
   const at = blocks.findIndex((b) => b.grade === g.grade);
   const b = blocks[at];
   const within = b.to > b.from ? Math.min(1, Math.max(0, (score - b.from) / (b.to - b.from))) : 1;
@@ -75,7 +75,7 @@ function renderRankScale(el, snapshot) {
         ? `Estás en ${g.grade}: te faltan ${nf.format(need)} pts para ${up.grade}`
         : 'Rango S+: ¡puntaje casi perfecto!'
     }</p>` +
-    `<p class="rank-scale-max">${`Máximo con tu héroe y tu reliquia: ${nf.format(maxScoreFor(snapshot.start, snapshot.relic ?? null, snapshot.hero))} pts (mejores cartas, con todo perfecto).`}</p>`;
+    `<p class="rank-scale-max">${`Máximo con tu héroe: ${nf.format(maxScoreFor(snapshot.start, snapshot.hero))} pts (mejores cartas, con todo perfecto).`}</p>`;
   el.hidden = false;
   el.classList.remove('is-run');
   void el.offsetWidth; // reinicia la animación
@@ -220,7 +220,7 @@ function animateDefeatRank(snapshot) {
     gradeEl = $('overGrade');
   const nf = new Intl.NumberFormat(numLocale());
   const score = Math.max(0, snapshot.score || 0);
-  const blocks = rankScale(snapshot.start, snapshot.relic ?? null, snapshot.hero);
+  const blocks = rankScale(snapshot.start, snapshot.hero);
   const final = runRank(snapshot);
   const at = Math.max(
     0,

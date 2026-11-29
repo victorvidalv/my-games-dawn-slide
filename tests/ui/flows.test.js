@@ -18,23 +18,25 @@ const savedRun = {
 };
 
 describe('interfaz: aventura', () => {
-  it('el selector conserva una sola reliquia al cambiar de héroe y la guarda al empezar', async () => {
+  it('el selector une cada héroe con su don y su poder activo, sin elegir reliquia aparte', async () => {
     const app = await bootApp();
     const started = app.session.startRun(1, 'c');
-    const relics = app.$('heroRelics');
-    expect(relics.querySelector('input:checked').value).toBe('sun');
-    relics.querySelector('[value="lantern"]').click();
-    app.$('heroCards').querySelector('[data-hero="jean"]').click();
+    expect(app.$('heroRelics')).toBeNull();
+    expect(app.$('heroKit').textContent).toContain('Llamarada'); // Lía, la primera
+    expect(app.$('heroKit').textContent).toContain('Medallón solar');
+    app.$('heroCards').querySelector('[data-hero="van"]').click();
     expect([...app.$('heroCards').querySelectorAll('.hero-choice-power')].map((el) => el.textContent)).toEqual([
-      '+ turnos',
+      'Llamarada',
       'Rebobinar',
       'Ver destino',
     ]);
-    expect([...relics.querySelectorAll('input:checked')].map((r) => r.value)).toEqual(['lantern']);
+    expect(app.$('heroKit').textContent).toContain('Farol de pistas');
     app.$('heroConfirm').click();
     await started;
     await untilPlayable(app, 1);
-    expect(saved().run).toMatchObject({ relic: 'lantern', hero: 'jean', hints: 6 });
+    const { run } = saved();
+    expect(run).toMatchObject({ hero: 'van', hints: 7 }); // 3 del camino + 4 del Farol
+    expect(run).not.toHaveProperty('relic');
   });
 
   it('desbloquea Aventura en orden: Normal → Difícil → Experto, solo al completar cada senda', async () => {
@@ -204,7 +206,6 @@ describe('interfaz: aventura', () => {
           start: 50,
           mode: 'c',
           hero: 'jean',
-          relic: 'lantern',
           score: 6500,
           hints: 2,
           adj: 0,
@@ -238,7 +239,6 @@ describe('interfaz: aventura', () => {
           start: 50,
           mode: 'c',
           hero: 'jean',
-          relic: 'lantern',
           score: 6500,
           hints: 2,
           adj: 0,

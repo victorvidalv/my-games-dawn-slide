@@ -144,3 +144,32 @@ Medidos con `node scripts/analyze-balance.mjs` (antes → después). Los número
 - **Héroes y reliquias:** Farol da +5 % de puntos en tableros sin pista (Normal: ≈+0,3 % → +4,5 %); Brasa intacta de Lía +12 % → +18 % y se conserva la parte no gastada. Lía vs Jean (hab. 0,6, Normal): 24,6k vs 27,2k → 25,7k vs 28,2k.
 - **Desafío:** pistas de premio limitadas a +2 en Experto.
 - **Sin cambios (no confirmado):** Abismo y Ceniza tibia (positivos en todos los picks), Holgura vs Respiro (≤0,1 niv, dentro del ruido), Fénix (+0,06 niv).
+
+
+## Actualización: reliquias unidas a los héroes + Llamarada de Lía
+
+Ya no se elige reliquia: cada héroe lleva su **don** de serie (los ids `sun`, `purse`, `lantern` y `relics.js` se conservan por
+compatibilidad con guardados y enlaces) y se define su **estilo**:
+
+| Héroe | Don | Poder activo | Estilo |
+| --- | --- | --- | --- |
+| Lía | Medallón solar (+15 % pts) | **Llamarada** (nuevo): quema la reserva antes de usarla por +30 % pts y la Brasa entera | Apostadora: el techo de puntos más alto |
+| Jean | Reloj de arena (**+1** turno; antes +2) | Rebobinar | Táctico: el que más llega al final |
+| Juth | Farol de pistas (**+4** pistas; antes +3) | Trazar destino | Estratega: pistas y runas |
+
+Ajustes de calibración (modelo de `src/game/balance.js`, media de habilidades 0,4–0,92, con cartas; niveles / puntos / % de
+victorias):
+
+| Camino | Lía | Jean | Juth |
+| --- | --- | --- | --- |
+| Normal | 18,5 · 30,2 mil · 82 % | 19,3 · 26,8 mil · 83 % | 19,0 · 27,8 mil · 85 % |
+| Difícil | 18,1 · 38,4 mil · 67 % | 18,3 · 34,1 mil · 66 % | 18,3 · 34,7 mil · 62 % |
+| Experto | 15,5 · 39,9 mil · 53 % | 15,8 · 36,3 mil · 48 % | 15,8 · 37,8 mil · 44 % |
+
+- Con el Reloj de +2 Jean superaba a los demás en un nivel entero en Experto; con +1 queda a ≤ 0,3 niveles.
+- Lía: reserva algo mayor en los caminos difíciles (Difícil 23 → 25 %, Experto 21 → 24 %) para compensar el riesgo de la
+  Llamarada. Quien la enciende es el jugador que espera no fallar (el simulador la usa con ≤ 0,2 errores esperados por tablero):
+  en Normal gana ≈ +3 % de puntos a cambio de ≈ −0,5 niveles; en Difícil ≈ +2 % por −0,1; en Experto queda neutra. Es una apuesta real y no una opción obligada (y un jugador perfecto que la enciende siempre llega mucho más alto).
+- Juth: +4 pistas porque su victoria en Experto era la más baja (44 %).
+- El techo del rango (`rank-max.js`, `npm run rank-max`) ahora es por héroe con su don y, en Lía, con la Llamarada encendida
+  en los 21 tableros; cada héroe se mide contra el suyo, así que S+ sigue siendo posible con cualquiera.

@@ -4,7 +4,6 @@
  */
 import { averageRuns, SKILLS, PATHS } from '../src/game/balance.js';
 import { FATE_CARDS } from '../src/game/fate.js';
-import { RELICS } from '../src/game/relics.js';
 
 const runs = Number(process.argv[2] || 300);
 const section = process.argv[3] || 'all';
@@ -44,17 +43,12 @@ if (section === 'all' || section === 'heroes') {
 }
 
 if (section === 'all' || section === 'relics') {
-  console.log('\n== Reliquias (media de héroes, hab. 0,6/0,8/0,92, con cartas) ==');
+  console.log('\n== Don de cada héroe: con y sin él (hab. 0,6/0,8/0,92, con cartas) ==');
   for (const start of PATHS) {
-    const row = [null, ...RELICS.map((r) => r.id)].map((relic) => {
-      let c = 0,
-        s = 0;
-      for (const hero of HEROES) {
-        const r = avg({ hero, relic, paths: [start] });
-        c += r.cleared / 3;
-        s += r.score / 3;
-      }
-      return `${(relic || 'ninguna').padEnd(8)} ${f1(c)} ${k(s)}`;
+    const row = HEROES.map((hero) => {
+      const own = avg({ hero, paths: [start] });
+      const bare = avg({ hero, relic: null, paths: [start] });
+      return `${hero.padEnd(5)} sin ${f1(bare.cleared)} ${k(bare.score)} → con ${f1(own.cleared)} ${k(own.score)}`;
     });
     console.log(`${names[start].padEnd(8)} ${row.join(' · ')}`);
   }

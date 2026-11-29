@@ -11,17 +11,21 @@ import { MAX_REVIVES, REVIVE_SHARE } from '../src/game/shop.js';
 const RUNS = 250;
 const HEROES = ['lia', 'jean', 'van'];
 const [NORMAL, DIFICIL, EXPERTO] = PATHS;
+const NO_FLAME = { noFlame: true }; // la Llamarada de Lía es opcional: la dificultad del camino se mide sin ella
 
-/** Niveles que alcanza de media un jugador (promedio de los tres héroes, sin tienda). */
+/** Niveles que alcanza de media un jugador (promedio de los tres héroes, sin tienda ni dones: mide la dificultad del camino). */
 const reach = (start, skill) =>
-  HEROES.reduce((a, hero) => a + averageRuns({ hero, start, skill, runs: RUNS }).cleared, 0) / HEROES.length;
-/** Niveles extra de un héroe frente a no tener poder, promediados en habilidades 0,4–0,92 para un camino. */
+  HEROES.reduce(
+    (a, hero) => a + averageRuns({ hero, start, skill, runs: RUNS, relic: null, powers: NO_FLAME }).cleared,
+    0,
+  ) / HEROES.length;
+/** Niveles extra del poder de un héroe (sin su don) frente a no tener poder, promediados en habilidades 0,4–0,92 para un camino. */
 function uplift(hero, start) {
   let t = 0;
   for (const skill of SKILLS)
     t +=
-      averageRuns({ hero, start, skill, runs: RUNS }).cleared -
-      averageRuns({ hero: 'none', start, skill, runs: RUNS }).cleared;
+      averageRuns({ hero, start, skill, runs: RUNS, relic: null }).cleared -
+      averageRuns({ hero: 'none', start, skill, runs: RUNS, relic: null }).cleared;
   return t / SKILLS.length;
 }
 

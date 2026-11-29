@@ -7,7 +7,7 @@ devuelve la luz al Faro del Amanecer. Funciona en el navegador y se puede instal
   largo cuenta como **1** movimiento.
 - **Límite:** cada tablero da un margen de turnos sobre el mínimo que se aprieta con el nivel (Normal ×2,0 → ×1,3,
   Difícil ×1,65 → ×1,15, Experto ×1,5 → ×1,12, con un margen mínimo absoluto). Sin turnos, la aventura termina.
-- **Tres caminos** de 21 niveles (Normal, Difícil y Experto), **tres héroes** con poderes distintos, **tres reliquias**
+- **Tres caminos** de 21 niveles (Normal, Difícil y Experto), **tres héroes** con poder activo y don propios
   y **cartas del destino** cada 3 niveles: cada partida se arma distinta.
 - Además: **Retos diarios**, el modo **Desafío** (reserva exacta de turnos) y **Logros** con una tienda cosmética.
 
@@ -30,7 +30,7 @@ npm run dev        # servidor local con recarga en caliente
 | `npm test` | Todas las pruebas (con caché de los tests pesados, ver [Pruebas](#pruebas)). |
 | `npm run test:fresh` | Igual, sin la caché. `npm run test:full` revisa además todo el banco con más detalle. |
 | `npm run lint` · `npm run format` | ESLint · Prettier. |
-| `npm run balance` | Análisis de balance: héroes, reliquias y cartas (`scripts/analyze-balance.mjs`). |
+| `npm run balance` | Análisis de balance: héroes con su don y cartas (`scripts/analyze-balance.mjs`). |
 | `npm run simulate` | Niveles extra que aporta cada poder frente a no tener ninguno. |
 | `npm run levels` · `levels:walls` · `levels:decorate` · `levels:all` | Regeneran los bancos de tableros. |
 | `npm run calibrator` | Calibrador de niveles y mecánicas (programa aparte). |
@@ -62,7 +62,7 @@ src/
   main.js               Punto de entrada: estilos y módulos.
   state.js              Estado compartido (S), guardado en localStorage.
   engine/               ★ MOTOR PURO (sin DOM): tablero, solver exacto, dificultad, generador, puntos.
-  game/                 ★ REGLAS PURAS (sin DOM): héroes y poderes, cartas del destino, reliquias, partida,
+  game/                 ★ REGLAS PURAS (sin DOM): héroes, poderes y dones, cartas del destino, partida,
                         retos diarios, Desafío, logros y Canjear, guardado por enlace/QR, simulador de balance.
   data/                 Bancos de tableros (levels.json, special.json), zonas y diálogos.
   ui/                   Pantallas y efectos (usan el DOM).
@@ -101,28 +101,27 @@ los tableros se generan antes con `npm run levels:all` (y se versionan `levels.j
 ## La aventura
 
 **Puntos.** `base = 50 + 55·mínimo` × eficiencia (100 % en el mínimo, 0 % al doble). Perfecto: +20 %. Racha: ×1,1 por
-tablero seguido con ≥ 90 % de eficiencia (máx. ×1,5). Al final se da un **rango** (C a S+): el porcentaje que lograste del máximo de una partida perfecta con tu héroe y tu
-reliquia (Lía se mide contra el techo de Lía, y quien no lleva Medallón solar contra uno sin su +15 %), así que S+ es posible
-con cualquier combinación (`npm run rank-max` recalcula los máximos y `scripts/rank-balance.mjs` los tramos).
+tablero seguido con ≥ 90 % de eficiencia (máx. ×1,5). Al final se da un **rango** (C a S+): el porcentaje que lograste del máximo de una partida perfecta con tu héroe (cada
+uno se mide contra el techo del suyo: Lía, con la Llamarada, llega más alto), así que S+ es posible
+con cualquier héroe (`npm run rank-max` recalcula los máximos y `scripts/rank-balance.mjs` los tramos).
 
 **Ayudas.** Pistas al empezar (3 / 2 / 1 según el camino) y una cada 4 / 5 / 6 niveles. En Normal, los niveles 1-3 se
 pueden repetir gratis al perder.
 
-### Héroes y poderes
+### Héroes, poderes y dones
 
-| Héroe | Poder |
-|---|---|
-| **Lía** | Turnos de reserva: +34 % del mínimo en Normal, +23 % en Difícil, +21 % en Experto. **Brasa intacta:** +18 % de puntos si termina el tablero sin tocar la reserva (si la gasta en parte, conserva la parte que le queda). |
-| **Jean** | Rebobinar: vuelve ~⅓ de los movimientos (mín. 3) y recupera sus turnos. 1 uso por tablero (2 si el mínimo es 16+). |
-| **Juth** | Trazar destino: ejecuta ~¼ de los pasos óptimos que faltan (nunca el último). 1 uso por tablero. |
+No hay reliquias que elegir: cada héroe lleva su **don** de serie (antes eran las reliquias) y su poder activo.
 
-El poder de Jean y Juth «descansa» en algunos tableros según el camino (`POWER_READY_SHARE`). Las reglas están en
-[`src/game/heroes.js`](src/game/heroes.js) y [`src/game/powers.js`](src/game/powers.js).
+| Héroe | Estilo | Poder activo | Don |
+|---|---|---|---|
+| **Lía** | Apostadora: puntúa más que nadie si no falla | **Llamarada**, una vez por tablero y antes de entrar en la reserva: la quema entera (pierdes sus turnos) a cambio de **+30 %** de puntos y de cobrar la Brasa intacta completa. Pasiva: turnos de reserva (+34 % del mínimo en Normal, +25 % en Difícil, +24 % en Experto) y **Brasa intacta** (+18 % si no los toca; en parte, la parte que le queda). | **Medallón solar**: +15 % de puntos en cada tablero. |
+| **Jean** | Táctico: el más seguro para llegar al final | **Rebobinar**: vuelve ~⅓ de los movimientos (mín. 3) y recupera sus turnos. 1 uso por tablero (2 si el mínimo es 16+). | **Reloj de arena**: +1 turno en cada tablero. |
+| **Juth** | Estratega: pistas de sobra y runas que trazan el camino | **Trazar destino**: ejecuta ~¼ de los pasos óptimos que faltan (nunca el último). 1 uso por tablero. | **Farol de pistas**: +4 pistas al empezar y +5 % de puntos en los tableros resueltos sin pedir pista. |
 
-### Reliquias
-
-Se elige una al empezar: **Medallón solar** (+15 % de puntos), **Reloj de arena** (+2 turnos en cada tablero) o
-**Farol de pistas** (+3 pistas y +5 % de puntos en los tableros resueltos sin pedir pista). [`src/game/relics.js`](src/game/relics.js).
+El poder de Jean y Juth «descansa» en algunos tableros según el camino (`POWER_READY_SHARE`); la Llamarada de Lía nunca
+descansa porque es una apuesta con riesgo. Las reglas están en [`src/game/heroes.js`](src/game/heroes.js),
+[`src/game/powers.js`](src/game/powers.js) y [`src/game/relics.js`](src/game/relics.js) (los dones; el nombre del archivo y los
+ids `sun`/`purse`/`lantern` se conservan por compatibilidad con partidas y enlaces guardados).
 
 ### Cartas del destino
 

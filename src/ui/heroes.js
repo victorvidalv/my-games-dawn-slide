@@ -11,12 +11,16 @@ import { outfitImg } from './story.js';
 import { mountOutfitFx } from './outfit-fx.js';
 import { icon } from './icons.js';
 import { playReviveEffect } from './turns.js';
-import { RELICS } from '../game/relics.js';
+import { giftOf } from '../game/relics.js';
 import { fateBlocks } from '../game/fate.js';
 import { fmtNum } from './dom-utils.js';
 import { openModal } from './modal.js';
-const HERO_POWER_TAG = { lia: '+ turnos', jean: 'Rebobinar', van: 'Ver destino' };
+const HERO_POWER_TAG = { lia: 'Llamarada', jean: 'Rebobinar', van: 'Ver destino' };
 const ACTIVE_POWER_GUIDE = {
+  lia: {
+    title: 'Poder activo · Llamarada',
+    text: 'Usa el botón Poder antes de entrar en tu reserva para quemarla: ese tablero da más puntos, pero sin turnos de reserva (1 vez por tablero).',
+  },
   jean: {
     title: 'Poder activo · Rebobinar',
     text: 'Usa el botón Poder durante la partida para retroceder varios movimientos de golpe y recuperar esos turnos (1 vez por tablero).',
@@ -33,14 +37,8 @@ export function syncHero(id = S.run?.hero) {
 export function chooseHero(start, mode) {
   return new Promise((resolve) => {
     const modal = $('heroSelect'),
-      cards = $('heroCards'),
-      relics = $('heroRelics');
+      cards = $('heroCards');
     let selected = heroOf(store.heroChoice || S.run?.hero).id;
-    const selectedRelic = RELICS.find(({ id }) => id === S.run?.relic) ?? RELICS[0];
-    relics.innerHTML = RELICS.map(
-      (relic, i) =>
-        `<label class="relic-option" style="--relic-x:${i * 50}%"><input type="radio" name="heroRelic" value="${relic.id}" ${relic.id === selectedRelic.id ? 'checked' : ''}><span class="relic-card"><span class="relic-art" aria-hidden="true"></span><span><b>${relic.name}</b><small>${relic.label}</small></span></span></label>`,
-    ).join('');
     $('heroPath').textContent = `${pathOf(start).n.toUpperCase()} · AVENTURA`;
     const render = () => {
       const h = heroOf(selected);
@@ -53,13 +51,11 @@ export function chooseHero(start, mode) {
       // Traje épico o legendario puesto: su escena de poder detrás del retrato
       cards.querySelectorAll('.hero-choice').forEach((b) => mountOutfitFx(b.querySelector('img'), b.dataset.hero));
       $('heroConfirm').textContent = 'Comenzar aventura ➜';
-      const guideEl = $('heroPowerGuide');
-      if (guideEl) {
-        const info = ACTIVE_POWER_GUIDE[selected];
-        const unseen = info && !store.stats?.heroes?.includes(selected);
-        guideEl.hidden = !unseen;
-        if (unseen) guideEl.innerHTML = `<span class="hpg-badge">⚡ ${info.title}</span><p>${info.text}</p>`;
-      }
+      const gift = giftOf(selected);
+      const kit = $('heroKit');
+      if (kit)
+        kit.innerHTML = `<p class="hero-kit-style">${h.style}</p><ul><li><b><i aria-hidden="true">⚡ </i><span>${h.power}</span></b><span>${ACTIVE_POWER_GUIDE[selected].text}</span></li><li><b><i aria-hidden="true">🎁 </i><span>${gift.name}</span></b><span>${gift.label}</span></li></ul>`;
+
       cards.querySelectorAll('button').forEach(
         (b) =>
           (b.onclick = () => {
@@ -87,7 +83,7 @@ export function chooseHero(start, mode) {
     $('heroConfirm').onclick = () => {
       store.heroChoice = selected;
       persist();
-      close({ hero: selected, relic: relics.querySelector('input:checked').value });
+      close({ hero: selected });
     };
     render();
     close = openModal(modal, {
@@ -114,10 +110,10 @@ export function updateHeroHud() {
   $('bHint').disabled = S.busy || !canHint(S.run, S.run.mode);
   $('bUndo').hidden = true;
   const button = $('bPower');
-  button.hidden = h.id === 'lia';
+  button.hidden = false;
   button.disabled = S.busy || !status.ok;
   button.dataset.hero = h.id;
-  $('powerIcon').innerHTML = icon(h.id === 'jean' ? 'clock' : 'stars');
+  $('powerIcon').innerHTML = icon({ jean: 'clock', lia: 'flame' }[h.id] || 'stars');
   $('powerName').textContent = h.power;
   $('powerNote').textContent = status.reason;
   button.setAttribute('aria-label', `${h.power}. ${status.reason}`);
