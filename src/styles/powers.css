@@ -6,7 +6,7 @@
   [hidden]#liaReserveLabel {
     display: none !important;
   }
-  /* Poder: botón cuadrado de solo ícono con el color del héroe (el nombre y el estado, en el tooltip y el lector) */
+  /* Poder: botón de solo ícono con el color del héroe (el nombre y el estado, en el tooltip y el lector) */
   .controls #bPower {
     --power: #a5c8ed;
     flex: 0 0 auto;

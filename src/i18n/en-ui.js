@@ -222,7 +222,6 @@ export const EN_UI = {
   'La pesada avanza solo 1 casilla.': 'The heavy piece moves only 1 square.',
   'El hielo se desliza hasta chocar.': 'Ice slides until it hits something.',
   Ayuda: 'Help',
-  '¿Dudas? Pulsa aquí': 'Need help? Tap here',
   'Cómo se juega': 'How to play',
 
   /* mapa */

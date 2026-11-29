@@ -191,4 +191,126 @@
       box-shadow: var(--sh-panel);
     }
   }
+
+  /* ───── Controles del tablero: Pista · PODER · Ayuda ─────
+   * Una sola fila de botones de ícono. El poder va al centro, grande y con el color del héroe (brilla cuando está listo);
+   * pista y ayuda son botones cuadrados con su ícono (farol con el número de pistas, «?»). Igual en móvil y en web.
+   * Va en la capa «unify» porque esta pinta todos los botones. */
+  .controls {
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+  }
+  .controls > #bHint,
+  .controls > #bHelp {
+    --tool: 56px;
+    position: relative;
+    flex: 0 0 var(--tool);
+    display: grid;
+    place-items: center;
+    width: var(--tool);
+    min-width: var(--tool);
+    height: var(--tool);
+    padding: 0;
+    border: 2px solid #1c1208;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #2c3d52, #1b2738);
+    box-shadow:
+      0 3px 0 #091118,
+      inset 0 1px 0 #ffffff22;
+    font-size: 0;
+  }
+  .controls > #bHint .bi {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
+  .controls > #bHint .badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border: 2px solid #1c1208;
+    border-radius: 99px;
+    font: 900 12px/18px var(--font-ui, system-ui, sans-serif);
+  }
+  .controls > #bHelp {
+    background: linear-gradient(180deg, #3a2b52, #23193a);
+  }
+  .controls > #bHelp b {
+    width: 30px;
+    height: 30px;
+    font-size: 20px;
+  }
+  .controls > #bHint:disabled,
+  .controls > #bHelp:disabled {
+    opacity: 0.4;
+    filter: grayscale(0.7);
+  }
+  .controls > #bPower {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 72px;
+    max-width: 220px;
+    height: 56px;
+    aspect-ratio: auto;
+    border: 2px solid #1c1208;
+    border-radius: 16px;
+    background:
+      radial-gradient(ellipse 60% 90% at 50% 50%, color-mix(in srgb, var(--power) 55%, #fff6) 0, transparent 70%),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--power) 85%, #2a2236),
+        color-mix(in srgb, var(--power) 45%, #120d18)
+      );
+    box-shadow:
+      0 3px 0 #091118,
+      inset 0 1px 0 #ffffff33;
+  }
+  .controls > #bPower .bi {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+  .controls > #bPower .ic {
+    width: 44px;
+    height: 44px;
+    filter: drop-shadow(0 2px 2px #000a) drop-shadow(0 0 6px #fff8);
+  }
+  .controls > #bPower.is-ready {
+    border-color: color-mix(in srgb, var(--power) 85%, #fff);
+    box-shadow:
+      0 3px 0 #091118,
+      inset 0 1px 0 #ffffff44,
+      0 0 0 2px color-mix(in srgb, var(--power) 45%, transparent),
+      0 0 18px color-mix(in srgb, var(--power) 60%, transparent);
+  }
+  .controls > #bPower:disabled {
+    background: var(--hatch), linear-gradient(180deg, #3a4656, #2a3340);
+  }
+  .controls > #bPower:disabled .ic {
+    opacity: 0.45;
+    filter: grayscale(0.6);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .controls > #bPower.is-ready .ic {
+      animation: power-ready 2.4s ease-in-out infinite;
+    }
+  }
+  @keyframes power-ready {
+    50% {
+      transform: scale(1.12);
+    }
+  }
+  @media (max-width: 360px) {
+    .controls > #bHint,
+    .controls > #bHelp {
+      --tool: 50px;
+    }
+    .controls > #bPower {
+      height: 50px;
+    }
+  }
 }

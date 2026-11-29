@@ -209,7 +209,6 @@ export const ZH_UI = {
   'La pesada avanza solo 1 casilla.': '重块每次只能走 1 格。',
   'El hielo se desliza hasta chocar.': '冰块会一直滑到撞上东西为止。',
   Ayuda: '帮助',
-  '¿Dudas? Pulsa aquí': '有疑问？点这里',
   'Cómo se juega': '玩法说明',
   COMPLETADA: '已完成',
   'NIVELES {a}–{b}': '关卡 {a}–{b}',
